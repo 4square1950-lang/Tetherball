@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tetherball: Centre Pole</title>
+    <link rel="icon" type="image/webp" href="assets/favicon/1.webp" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
+  </head>
+  <body>
+    <main id="app">
+      <!-- ------------------------------------------------------ main menu -->
+      <section id="main-menu-screen" class="screen active" aria-label="Main menu">
+        <div id="menuStage" class="menu-stage" aria-hidden="true"></div>
+        <div class="menu-vignette" aria-hidden="true"></div>
+        <div class="halftone top-stripe"></div>
+
+        <header class="brand-header">
+          <div class="brand-ball"><span>TB</span></div>
+          <div>
+            <p class="eyebrow">One pole · one rope · one winner</p>
+            <h1>TETHERBALL</h1>
+            <p class="brand-subtitle">Centre Pole</p>
+          </div>
+        </header>
+
+        <div class="menu-status-bar">
+          <span class="menu-chip"><b>◎</b><span id="menuVenueName">Schoolyard Blacktop</span></span>
+          <span class="menu-chip"><b>★</b><span id="menuDifficultyName">Normal</span></span>
+          <span class="menu-chip" id="menuOfficialChip" hidden><b>§</b><span>OFFICIAL RULES</span></span>
+        </div>
+
+        <div class="menu-panel">
+          <p class="section-kicker">MAIN MENU</p>
+          <nav class="main-menu-stack" aria-label="Game options">
+            <button id="quickPlayBtn" class="menu-button primary"><span class="button-icon">▶</span><span>Quick Play</span></button>
+            <button id="localBtn" class="menu-button"><span class="button-icon">◉◉</span><span>Local Multiplayer</span></button>
+            <button id="tournamentBtn" class="menu-button"><span class="button-icon">★</span><span>Tournament</span></button>
+            <button id="playersBtn" class="menu-button"><span class="button-icon">☺</span><span>Meet the Players</span></button>
+            <button id="practiceBtn" class="menu-button"><span class="button-icon">◎</span><span>Practice</span></button>
+            <button id="customBtn" class="menu-button"><span class="button-icon">⚙</span><span>Custom Match</span></button>
+            <button id="officialBtn" class="menu-button"><span class="button-icon">§</span><span>Official Mode</span></button>
+            <button id="howToBtn" class="menu-button"><span class="button-icon">?</span><span>How to Play</span></button>
+            <button id="optionsBtn" class="menu-button"><span class="button-icon">≡</span><span>Options</span></button>
+            <button id="creditsBtn" class="menu-button"><span class="button-icon">♪</span><span>Credits</span></button>
+          </nav>
+        </div>
+
+        <footer class="screen-footer">
+          <span class="footer-rule"></span>
+          <span>Select an option</span>
+        </footer>
+      </section>
+
+      <!-- ------------------------------------------------------ quick play -->
+      <section id="quickplay-screen" class="screen feature-screen" aria-label="Quick play">
+        <div class="halftone top-stripe"></div>
+        <header class="subscreen-header">
+          <div class="brand-ball small"><span>TB</span></div>
+          <div><p class="eyebrow">One on one against the house</p><h2>QUICK PLAY</h2></div>
+        </header>
+        <div class="setup-grid">
+          <section class="feature-card">
+            <div class="panel-title">MATCH</div>
+            <label>YOUR NAME<input id="quickPlayerName" maxlength="14" value="Player 1" /></label>
+            <label>OPPONENT<input id="quickOpponentName" maxlength="14" value="CPU" /></label>
+            <label>YOUR WINDING DIRECTION
+              <select id="quickSide">
+                <option value="1">Clockwise (Player 1 side)</option>
+                <option value="-1">Counter-clockwise (Player 2 side)</option>
+              </select>
+            </label>
+            <label>GAMES TO WIN THE SET
+              <select id="quickTarget">
+                <option value="1">1 game</option>
+                <option value="2">2 games</option>
+                <option value="3">3 games</option>
+                <option value="4" selected>4 games (official)</option>
+                <option value="6">6 games</option>
+              </select>
+            </label>
+          </section>
+          <section class="feature-card">
+            <div class="panel-title">DIFFICULTY</div>
+            <div id="difficultyPicker" class="chip-row" role="radiogroup" aria-label="AI difficulty"></div>
+            <p id="difficultyBlurb" class="card-note">Reasonable positioning and shot selection.</p>
+            <div class="panel-title">COURT</div>
+            <div id="venuePicker" class="chip-row" role="radiogroup" aria-label="Venue"></div>
+            <p id="venueBlurb" class="card-note">Cracked asphalt, chain-link and a low afternoon sun.</p>
+          </section>
+        </div>
+        <footer class="action-footer">
+          <button class="back-button feature-back">◀ MAIN MENU</button>
+          <button id="quickStartBtn" class="accept-button">START MATCH ▶</button>
+        </footer>
+      </section>
+
+      <!-- ------------------------------------------------- local multiplayer -->
+      <section id="local-screen" class="screen feature-screen" aria-label="Local multiplayer">
+        <div class="halftone top-stripe"></div>
+        <header class="subscreen-header">
+          <div class="brand-ball small"><span>TB</span></div>
+          <div><p class="eyebrow">Two players, one keyboard</p><h2>LOCAL MULTIPLAYER</h2></div>
+        </header>
+        <div class="setup-grid">
+          <section class="feature-card">
+            <div class="panel-title">PLAYERS</div>
+            <label>PLAYER 1 — CLOCKWISE<input id="localName1" maxlength="14" value="Player 1" /></label>
+            <label>PLAYER 2 — COUNTER-CLOCKWISE<input id="localName2" maxlength="14" value="Player 2" /></label>
+            <label>GAMES TO WIN THE SET
+              <select id="localTarget">
+                <option value="1">1 game</option>
+                <option value="2">2 games</option>
+                <option value="3">3 games</option>
+                <option value="4" selected>4 games (official)</option>
+                <option value="6">6 games</option>
+              </select>
+            </label>
+            <div id="localVenuePicker" class="chip-row" role="radiogroup" aria-label="Venue"></div>
+          </section>
+          <section class="feature-card">
+            <div class="panel-title">CONTROLS</div>
+            <div class="control-split">
+              <div>
+                <b>PLAYER 1</b>
+                <ul>
+                  <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</li>
+                  <li><kbd>Q</kbd><kbd>E</kbd> aim</li>
+                  <li><kbd>Space</kbd> hit (hold to charge)</li>
+                  <li><kbd>V</kbd> power · <kbd>C</kbd> placement</li>
+                  <li><kbd>B</kbd> block</li>
+                </ul>
+              </div>
+              <div>
+                <b>PLAYER 2</b>
+                <ul>
+                  <li><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> move</li>
+                  <li><kbd>,</kbd><kbd>.</kbd> aim</li>
+                  <li><kbd>Enter</kbd> hit (hold to charge)</li>
+                  <li><kbd>/</kbd> power · <kbd>'</kbd> placement</li>
+                  <li><kbd>;</kbd> block</li>
+                </ul>
+              </div>
+            </div>
+            <p class="card-note">Two connected gamepads are picked up automatically — left stick moves, right stick aims, A hits, X powers, B places, RB blocks.</p>
+          </section>
+        </div>
+        <footer class="action-footer">
+          <button class="back-button feature-back">◀ MAIN MENU</button>
+          <button id="localStartBtn" class="accept-button">START MATCH ▶</button>
+        </footer>
+      </section>
+
+      <!-- ------------------------------------------------------ tournament -->
+      <section id="tournament-screen" class="screen feature-screen" aria-label="Tournament">
+        <div class="halftone top-stripe"></div>
+        <header class="subscreen-header">
+          <div class="brand-ball small"><span>TB</span></div>
+          <div><p class="eyebrow">Eight in · one out</p><h2>TOURNAMENT</h2></div>
+        </header>
+        <div class="tournament-shell">
+          <section class="feature-card tournament-setup">
+            <div class="panel-title">DRAW</div>
+            <label>YOUR NAME<input id="tournamentName" maxlength="14" value="Player 1" /></label>
+            <label>FIELD DIFFICULTY
+              <select id="tournamentDifficulty">
+                <option value="easy">Easy</option>
+                <option value="normal" selected>Normal</option>
+                <option value="hard">Hard</option>
+                <option value="expert">Expert</option>
+                <option value="ramp">Ramping — gets harder each round</option>
+              </select>
+            </label>
+            <label>GAMES PER MATCH
+              <select id="tournamentTarget">
+                <option value="2">2</option>
+                <option value="3" selected>3</option>
+                <option value="4">4 (official)</option>
+              </select>
+            </label>
+            <button id="tournamentNewBtn" class="back-button">＋ NEW DRAW</button>
+            <button id="tournamentPlayBtn" class="accept-button">PLAY NEXT MATCH ▶</button>
+            <p id="tournamentStatus" class="card-note">Round of 8.</p>
+          </section>
+          <section class="feature-card tournament-bracket">
+            <div class="panel-title">BRACKET</div>
+            <div id="bracketView" class="bracket-view"></div>
+          </section>
+        </div>
+        <footer class="action-footer"><button class="back-button feature-back">◀ MAIN MENU</button><p>Lose once and the run is over.</p></footer>
+      </section>
+
+      <!-- -------------------------------------------------------- practice -->
+      <!-- ------------------------------------------------ meet the players -->
+      <section id="players-screen" class="screen roster-screen" aria-label="Meet the players">
+        <div class="halftone top-stripe"></div>
+        <header class="roster-banner">
+          <div class="roster-cards" aria-hidden="true"><span></span><span></span><span></span></div>
+          <h2>Meet the Players</h2>
+        </header>
+
+        <div class="roster-body">
+          <section class="roster-info" aria-label="Player info">
+            <div class="roster-info-title">Player Info</div>
+            <div class="roster-info-inner">
+              <div class="roster-name-plate"><span id="rosterName">—</span></div>
+              <div class="roster-figure" id="rosterFigure"></div>
+              <p class="roster-tagline" id="rosterTagline"></p>
+              <dl class="roster-stats" id="rosterStats"></dl>
+              <div class="roster-celebration">
+                <span class="roster-celebration-key">CELEBRATION</span>
+                <span id="rosterCelebration">—</span>
+                <button id="rosterPreviewBtn" type="button" class="roster-preview-btn">PREVIEW ▶</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="roster-picker" aria-label="Roster">
+            <div class="roster-sort-title">Sort By</div>
+            <div class="roster-sort-row">
+              <button id="rosterSortPrev" class="roster-arrow" type="button" aria-label="Previous sort">◀</button>
+              <div class="roster-sort-value" id="rosterSortValue">Alphabetical</div>
+              <button id="rosterSortNext" class="roster-arrow" type="button" aria-label="Next sort">▶</button>
+            </div>
+            <div class="roster-slots">
+              <button id="rosterSlotYou" class="roster-slot active" type="button" data-slot="0">
+                <span class="roster-slot-key">YOUR PLAYER</span><span id="rosterSlotYouName">—</span>
+              </button>
+              <button id="rosterSlotFoe" class="roster-slot" type="button" data-slot="1">
+                <span class="roster-slot-key">OPPONENT</span><span id="rosterSlotFoeName">—</span>
+              </button>
+            </div>
+            <div class="roster-grid" id="rosterGrid" role="listbox" aria-label="Choose a player"></div>
+          </section>
+        </div>
+
+        <footer class="roster-footer">
+          <button class="back-button feature-back">◀ BACK</button>
+          <span class="roster-hint" id="rosterHint">Click to select this player</span>
+          <button id="rosterRandomBtn" class="accept-button" type="button">SURPRISE ME ✦</button>
+        </footer>
+      </section>
+
+      <section id="practice-screen" class="screen feature-screen" aria-label="Practice">
+        <div class="halftone top-stripe"></div>
+        <header class="subscreen-header">
+          <div class="brand-ball small"><span>TB</span></div>
+          <div><p class="eyebrow">No score, no whistle</p><h2>PRACTICE</h2></div>
+        </header>
+        <div class="setup-grid">
+          <section class="feature-card">
+            <div class="panel-title">DRILL</div>
+            <label>MODE
+              <select id="practiceMode">
+                <option value="free">Free hitting — no opponent</option>
+                <option value="feed">Ball feeder — auto re-serve</option>
+                <option value="spar">Sparring partner — CPU returns, nothing counts</option>
+              </select>
+            </label>
+            <label>PARTNER DIFFICULTY
+              <select id="practiceDifficulty">
+                <option value="easy">Easy</option>
+                <option value="normal" selected>Normal</option>
+                <option value="hard">Hard</option>
+                <option value="expert">Expert</option>
+              </select>
+            </label>
+            <div id="practiceVenuePicker" class="chip-row" role="radiogroup" aria-label="Venue"></div>
+          </section>
+          <section class="feature-card">
+            <div class="panel-title">WHAT PRACTICE CHANGES</div>
+            <ul class="plain-list">
+              <li>Wrap angle is live and the meter works, but nothing is won or lost.</li>
+              <li>Fouls are named on screen and never forfeit a game.</li>
+              <li>The ball re-serves itself the moment it goes dead.</li>
+              <li><kbd>F3</kbd> opens the physics readout, which is the fastest way to learn what a shot actually did.</li>
+            </ul>
+          </section>
+        </div>
+        <footer class="action-footer">
+          <button class="back-button feature-back">◀ MAIN MENU</button>
+          <button id="practiceStartBtn" class="accept-button">START PRACTICE ▶</button>
+        </footer>
+      </section>
+
+      <!-- ---------------------------------------------------- custom match -->
+      <section id="custom-screen" class="screen feature-screen" aria-label="Custom match">
+        <div class="halftone top-stripe"></div>
+        <header class="subscreen-header">
+          <div class="brand-ball small"><span>TB</span></div>
+          <div><p class="eyebrow">Change the hardware, change the game</p><h2>CUSTOM MATCH</h2></div>
+        </header>
+        <div class="setup-grid wide">
+          <section class="feature-card">
+            <div class="panel-title">MATCH</div>
+            <label class="slider-row">GAMES TO WIN <b id="customTargetValue">4</b>
+              <input id="customTarget" type="range" min="1" max="8" step="1" value="4" />
+            </label>
+            <label class="slider-row">COURT DIAMETER <b id="customCourtValue">20 ft</b>
+              <input id="customCourt" type="range" min="14" max="30" step="1" value="20" />
+            </label>
+            <label class="slider-row">NEUTRAL STRIP <b id="customNeutralValue">2.4 ft</b>
+              <input id="customNeutral" type="range" min="0" max="6" step="0.2" value="2.4" />
+            </label>
+            <label>AI DIFFICULTY
+              <select id="customDifficulty">
+                <option value="easy">Easy</option>
+                <option value="normal" selected>Normal</option>
+                <option value="hard">Hard</option>
+                <option value="expert">Expert</option>
+              </select>
+            </label>
+            <label>OPPONENT
+              <select id="customOpponent">
+                <option value="cpu" selected>CPU</option>
+                <option value="human">Second player, same keyboard</option>
+              </select>
+            </label>
+          </section>
+          <section class="feature-card">
+            <div class="panel-title">HARDWARE</div>
+            <label class="slider-row">ROPE LENGTH <b id="customRopeValue">7.6 ft</b>
+              <input id="customRope" type="range" min="5" max="9.4" step="0.1" value="7.6" />
+            </label>
+            <label class="slider-row">POLE HEIGHT <b id="customPoleValue">10 ft</b>
+              <input id="customPole" type="range" min="8" max="12" step="0.25" value="10" />
+            </label>
+            <label class="slider-row">POLE THICKNESS <b id="customPoleRadiusValue">3.5 in</b>
+              <input id="customPoleRadius" type="range" min="2" max="6" step="0.25" value="3.5" />
+            </label>
+            <label class="slider-row">BALL MASS <b id="customMassValue">0.42</b>
+              <input id="customMass" type="range" min="0.2" max="0.9" step="0.02" value="0.42" />
+            </label>
+            <label class="slider-row">AIR DRAG <b id="customDragValue">100%</b>
+              <input id="customDrag" type="range" min="20" max="220" step="5" value="100" />
+            </label>
+            <label class="slider-row">HIT POWER <b id="customPowerValue">100%</b>
+              <input id="customPower" type="range" min="50" max="200" step="5" value="100" />
+            </label>
+            <p id="customWrapNote" class="card-note">This hardware needs 6.8 full wraps to win a game.</p>
+          </section>
+          <section class="feature-card">
+            <div class="panel-title">FOUL RULES</div>
+            <label class="check-row"><input id="customStrict" type="checkbox" /> Strict — any foul forfeits the game</label>
+            <label class="check-row"><input id="customFoulPole" type="checkbox" checked /> Pole touch</label>
+            <label class="check-row"><input id="customFoulRope" type="checkbox" checked /> Rope contact</label>
+            <label class="check-row"><input id="customFoulCatch" type="checkbox" checked /> Catching or carrying</label>
+            <label class="check-row"><input id="customFoulZone" type="checkbox" checked /> Playing out of zone</label>
+            <label class="check-row"><input id="customFoulBody" type="checkbox" checked /> Illegal body contact</label>
+            <label class="check-row"><input id="customNeutralRule" type="checkbox" /> Neutral strip is out of play</label>
+            <div id="customVenuePicker" class="chip-row" role="radiogroup" aria-label="Venue"></div>
+          </section>
+        </div>
+        <footer class="action-footer">
+          <button class="back-button feature-back">◀ MAIN MENU</button>
+          <button id="customResetBtn" class="back-button">RESET TO OFFICIAL</button>
+          <button id="customStartBtn" class="accept-button">START MATCH ▶</button>
+        </footer>
+      </section>
+
+      <!-- ------------------------------------------------------ how to play -->
+      <section id="howto-screen" class="screen feature-screen" aria-label="How to play">
+        <div class="halftone top-stripe"></div>
+        <header class="subscreen-header">
+          <div class="brand-ball small"><span>TB</span></div>
+          <div><p class="eyebrow">Franklin Sports rules, near enough</p><h2>HOW TO PLAY</h2></div>
+        </header>
+        <div class="setup-grid wide">
+          <section class="feature-card">
+            <div class="panel-title">THE GAME</div>
+            <ul class="plain-list">
+              <li>Player 1 winds the rope <b>clockwise</b>. Player 2 winds it <b>counter-clockwise</b>.</li>
+              <li>Every lap the ball makes lays one turn of rope onto the pole, and each turn eats about a foot of rope.</li>
+              <li>Wind the rope all the way and the game is yours. Nothing is scored — the rope decides.</li>
+              <li>A set is <b>first to four games</b>. The winner of a game serves the next one.</li>
+              <li>As the rope shortens the ball speeds up and rides higher, so the last turn or two is out of reach. Do not let it get there.</li>
+            </ul>
+          </section>
+          <section class="feature-card">
+            <div class="panel-title">CONTROLS</div>
+            <div class="control-split">
+              <div>
+                <b>MOVE</b>
+                <ul>
+                  <li><kbd>A</kbd><kbd>D</kbd> around the pole</li>
+                  <li><kbd>W</kbd><kbd>S</kbd> in and out</li>
+                  <li><kbd>Q</kbd><kbd>E</kbd> swing the aim arrow</li>
+                </ul>
+              </div>
+              <div>
+                <b>HIT</b>
+                <ul>
+                  <li><kbd>Space</kbd> hold to charge, release to swing</li>
+                  <li><kbd>V</kbd> power — flat and heavy</li>
+                  <li><kbd>C</kbd> placement — lifts it high and awkward</li>
+                  <li><kbd>B</kbd> block — kills pace, gives none back</li>
+                </ul>
+              </div>
+            </div>
+            <p class="card-note">The charge meter has a sweet spot. Release inside it and the ball goes where the arrow points; release outside it and the aim wanders. Jumps happen on their own when the ball is above standing reach.</p>
+          </section>
+          <section class="feature-card">
+            <div class="panel-title">FOULS</div>
+            <ul class="plain-list">
+              <li><b>POLE TOUCH</b> — you walked into the pole.</li>
+              <li><b>ROPE CONTACT</b> — you hit the rope instead of the ball.</li>
+              <li><b>CATCH</b> — you held or carried the ball rather than striking it.</li>
+              <li><b>OUT OF ZONE</b> — you played the ball from outside your own half.</li>
+              <li><b>ILLEGAL BODY CONTACT</b> — the ball hit your head, body or legs. Hands and forearms only.</li>
+            </ul>
+            <p class="card-note">Under Official Mode any one of these forfeits the game immediately. Casual rules just reset the rope to neutral and hand the serve over.</p>
+          </section>
+          <section class="feature-card">
+            <div class="panel-title">CAMERA &amp; TOOLS</div>
+            <ul class="plain-list">
+              <li><kbd>C</kbd> in a match is placement; use <kbd>1</kbd>–<kbd>6</kbd> for the camera presets.</li>
+              <li>Drag to orbit, wheel to zoom, <kbd>0</kbd> back to broadcast.</li>
+              <li><kbd>F3</kbd> physics readout: velocity, wrap angle, rope length, tension, predicted path and the AI's target.</li>
+              <li><kbd>Esc</kbd> pause.</li>
+            </ul>
+          </section>
+        </div>
+        <footer class="action-footer"><button class="back-button feature-back">◀ MAIN MENU</button></footer>
+      </section>
+
+      <!-- --------------------------------------------------------- options -->
+      <section id="options-screen" class="screen feature-screen" aria-label="Options">
+        <div class="halftone top-stripe"></div>
+        <header class="subscreen-header">
+          <div class="brand-ball small"><span>TB</span></div>
+          <div><p class="eyebrow">Set it once</p><h2>OPTIONS</h2></div>
+        </header>
+        <div class="setup-grid">
+          <section class="feature-card">
+            <div class="panel-title">AUDIO</div>
+            <div class="setting-list">
+              <label class="setting">
+                <span class="setting-text"><b>Sound effects</b><small>Ball strikes, whistle, footsteps</small></span>
+                <input id="optionSfx" type="checkbox" checked />
+              </label>
+              <label class="setting">
+                <span class="setting-text"><b>Music</b><small>Menu and match soundtrack</small></span>
+                <input id="optionMusic" type="checkbox" checked />
+              </label>
+              <div class="setting setting-range">
+                <span class="setting-text"><b>Music volume</b><small>Soundtrack level</small></span>
+                <span class="setting-control">
+                  <input id="optionMusicVolume" type="range" min="0" max="100" step="1" value="70" aria-label="Music volume" />
+                  <output id="optionMusicVolumeValue">70%</output>
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <section class="feature-card">
+            <div class="panel-title">GRAPHICS</div>
+            <div class="setting-list">
+              <label class="setting">
+                <span class="setting-text"><b>Shadows</b><small>Cast shadows from the sun and floodlights</small></span>
+                <input id="optionShadows" type="checkbox" checked />
+              </label>
+              <label class="setting">
+                <span class="setting-text"><b>Ball motion trail</b><small>Streak behind a fast-moving ball</small></span>
+                <input id="optionTrail" type="checkbox" checked />
+              </label>
+              <label class="setting">
+                <span class="setting-text"><b>Dust and light effects</b><small>Airborne dust, kicked up by hard hits</small></span>
+                <input id="optionDust" type="checkbox" checked />
+              </label>
+              <label class="setting">
+                <span class="setting-text"><b>Animated menu background</b><small>Live court behind the menus</small></span>
+                <input id="optionMenuScene" type="checkbox" checked />
+              </label>
+            </div>
+          </section>
+
+          <section class="feature-card">
+            <div class="panel-title">GAMEPLAY</div>
+            <div class="setting-list">
+              <div class="setting setting-select">
+                <span class="setting-text"><b>Default camera</b><small>Where a match starts; 1&ndash;6 switches in play</small></span>
+                <span class="setting-control">
+                  <select id="optionCamera">
+                    <option value="broadcast" selected>Broadcast</option>
+                    <option value="close">Close</option>
+                    <option value="wide">Wide</option>
+                    <option value="follow">Ball follow</option>
+                    <option value="pole">Pole cam</option>
+                  </select>
+                </span>
+              </div>
+              <label class="setting">
+                <span class="setting-text"><b>Aim assist</b><small>Aim arrow and landing marker</small></span>
+                <input id="optionAimAssist" type="checkbox" checked />
+              </label>
+              <label class="setting">
+                <span class="setting-text"><b>Physics readout</b><small>Open the F3 panel when a match starts</small></span>
+                <input id="optionDebug" type="checkbox" />
+              </label>
+            </div>
+            <p class="card-note">Everything here is stored on this device only.</p>
+          </section>
+        </div>
+        <footer class="action-footer"><button class="back-button feature-back">◀ MAIN MENU</button></footer>
+      </section>
+
+      <!-- --------------------------------------------------------- credits -->
+      <section id="credits-screen" class="screen feature-screen" aria-label="Credits">
+        <div class="halftone top-stripe"></div>
+        <header class="subscreen-header">
+          <div class="brand-ball small"><span>TB</span></div>
+          <div><p class="eyebrow">Roll it</p><h2>CREDITS</h2></div>
+        </header>
+        <div class="credits-shell"><div id="creditsRoll" class="credits-roll"></div></div>
+        <footer class="action-footer"><button class="back-button feature-back">◀ MAIN MENU</button></footer>
+      </section>
+
+      <!-- ------------------------------------------------------------ match -->
+      <section id="game-screen" class="screen" aria-label="Tetherball match">
+        <div id="renderer-container"></div>
+
+        <div class="scoreline" aria-label="Scoreline">
+          <div class="scoreline-side p1">
+            <small id="hudDirection1">CLOCKWISE ↻</small>
+            <b id="hudName1">PLAYER 1</b>
+          </div>
+          <div class="scoreline-core">
+            <span id="hudGames1">0</span>
+            <em id="hudTarget">FIRST TO 4</em>
+            <span id="hudGames2">0</span>
+          </div>
+          <div class="scoreline-side p2">
+            <small id="hudDirection2">COUNTER-CLOCKWISE ↺</small>
+            <b id="hudName2">PLAYER 2</b>
+          </div>
+        </div>
+
+        <div class="wrap-meter" aria-label="Rope wrap">
+          <span class="wrap-label p2">PLAYER 2</span>
+          <div class="wrap-track">
+            <i class="wrap-fill p2" id="wrapFill2"></i>
+            <i class="wrap-fill p1" id="wrapFill1"></i>
+            <span class="wrap-neutral">NEUTRAL</span>
+            <b class="wrap-marker" id="wrapMarker"></b>
+            <u class="wrap-arrows left">&lt;&lt;&lt;&lt;&lt;&lt;</u>
+            <u class="wrap-arrows right">&gt;&gt;&gt;&gt;&gt;&gt;</u>
+          </div>
+          <span class="wrap-label p1">PLAYER 1</span>
+          <small class="wrap-readout" id="wrapReadout">0.00 wraps · 6.83 to win</small>
+        </div>
+
+        <div id="messageBanner" class="message-banner"><b id="messageText">SERVE</b><small id="messageSub"></small></div>
+        <div id="foulBanner" class="foul-banner" hidden>
+          <small>FOUL</small>
+          <b id="foulName">FOUL_POLE_TOUCH</b>
+          <span id="foulPlayer">PLAYER 1</span>
+          <em id="foulVerdict">GAME FORFEITED</em>
+        </div>
+
+        <div class="charge-strip" id="chargeStrip">
+          <div class="charge-meter"><span class="charge-sweet"></span><i id="chargeFill"></i></div>
+          <small id="chargeLabel">HOLD TO CHARGE</small>
+        </div>
+
+        <div class="match-footer">
+          <span id="rallyReadout">RALLY 0</span>
+          <span id="serveReadout">SERVE · PLAYER 1</span>
+          <span id="cameraReadout">CAM · BROADCAST</span>
+        </div>
+
+        <button id="pauseBtn" class="pause-game-button" type="button" aria-label="Pause match">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="7" y="5" width="4" height="14" rx="1.2" />
+            <rect x="13" y="5" width="4" height="14" rx="1.2" />
+          </svg>
+          <span>ESC</span>
+        </button>
+
+        <aside id="debugPanel" class="debug-panel" hidden>
+          <header>PHYSICS READOUT <small>F3</small></header>
+          <div id="debugRows"></div>
+        </aside>
+
+        <div id="pauseOverlay" class="overlay" hidden>
+          <div class="overlay-shell">
+            <header><small>PAUSED</small><h2>MATCH</h2></header>
+            <div class="overlay-tiles">
+              <button id="resumeBtn" class="overlay-tile primary"><b>RESUME</b><span>▶</span></button>
+              <button id="pauseCameraBtn" class="overlay-tile"><b>CAMERA<br /><em id="pauseCameraMode">BROADCAST</em></b><span>◉</span></button>
+              <button id="pauseDebugBtn" class="overlay-tile"><b>PHYSICS READOUT</b><span>▥</span></button>
+              <button id="pauseControlsBtn" class="overlay-tile"><b>CONTROLS</b><span>⌨</span></button>
+              <button id="restartBtn" class="overlay-tile"><b>RESTART SET</b><span>↻</span></button>
+              <button id="quitBtn" class="overlay-tile danger"><b>QUIT TO MENU</b><span>↪</span></button>
+            </div>
+            <div id="pauseDetail" class="overlay-detail" hidden></div>
+            <footer><b>ESC</b> resume · <b>1–6</b> cameras · <b>F3</b> physics readout</footer>
+          </div>
+        </div>
+
+        <div id="summaryOverlay" class="overlay" hidden>
+          <div class="overlay-shell summary-shell">
+            <header><small id="summaryKicker">GAME 1</small><h2 id="summaryTitle">PLAYER 1 WINS</h2></header>
+            <div id="summaryStats" class="summary-stats"></div>
+            <div id="summaryBracket" class="summary-bracket" hidden></div>
+            <footer class="summary-footer">
+              <button id="summaryNextBtn" class="accept-button">NEXT GAME ▶</button>
+              <button id="summaryQuitBtn" class="back-button">◀ MAIN MENU</button>
+            </footer>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ------------------------------------------------- soundtrack player -->
+    <footer id="playerBar" class="player-bar" aria-label="Soundtrack player">
+      <div class="pb-now">
+        <span id="pbArt" class="pb-art" aria-hidden="true"><img id="pbArtImage" alt="" /><i>TB</i></span>
+        <span class="pb-meta">
+          <b id="pbTitle">Loading…</b>
+          <small id="pbArtist">Tetherball OST</small>
+        </span>
+        <button id="pbLike" class="pb-icon pb-like" type="button" aria-label="Save to your favourites" aria-pressed="false">♥</button>
+      </div>
+
+      <div class="pb-centre">
+        <div class="pb-controls">
+          <button id="pbShuffle" class="pb-icon" type="button" aria-label="Enable shuffle" aria-pressed="false">⤨</button>
+          <button id="pbPrev" class="pb-icon" type="button" aria-label="Previous track">⏮</button>
+          <button id="pbPlay" class="pb-play" type="button" aria-label="Play">▶</button>
+          <button id="pbNext" class="pb-icon" type="button" aria-label="Next track">⏭</button>
+          <button id="pbRepeat" class="pb-icon" type="button" aria-label="Enable repeat" aria-pressed="false">⟳</button>
+        </div>
+        <div class="pb-scrub">
+          <span id="pbElapsed" class="pb-time">0:00</span>
+          <input id="pbSeek" class="pb-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" />
+          <span id="pbDuration" class="pb-time">0:00</span>
+        </div>
+      </div>
+
+      <div class="pb-right">
+        <span id="pbContext" class="pb-context" aria-label="Current playlist">MAIN MENU</span>
+        <button id="pbQueue" class="pb-icon" type="button" aria-label="Show queue" aria-expanded="false">☰</button>
+        <button id="pbMute" class="pb-icon" type="button" aria-label="Mute">🔊</button>
+        <input id="pbVolume" class="pb-volume" type="range" min="0" max="100" value="70" aria-label="Volume" />
+        <button id="pbCollapse" class="pb-icon" type="button" aria-label="Collapse the player">▾</button>
+      </div>
+
+      <div id="pbQueuePanel" class="pb-queue" hidden>
+        <header class="pb-queue-head">
+          <div>
+            <p class="pb-queue-title">Up next • <span id="pbQueueContext">Main Menu</span></p>
+            <p class="pb-queue-album" id="pbQueueAlbum"></p>
+          </div>
+          <button id="pbQueueClose" type="button" aria-label="Close the queue">✕</button>
+        </header>
+        <div class="pb-queue-scroll">
+          <table class="pb-queue-table">
+            <thead>
+              <tr><th class="pb-col-num">#</th><th class="pb-col-title">TITLE</th><th class="pb-col-album">PLAYLIST</th><th class="pb-col-like"></th></tr>
+            </thead>
+            <tbody id="pbQueueList"></tbody>
+          </table>
+        </div>
+      </div>
+    </footer>
+
+    <script src="physics.js"></script>
+    <script src="models.js"></script>
+    <script src="roster.js"></script>
+    <script src="portraits.js"></script>
+    <script src="celebrations.js"></script>
+    <script src="court.js"></script>
+    <script src="audio.js"></script>
+    <script src="ai.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>
