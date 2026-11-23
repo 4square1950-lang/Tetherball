@@ -26,12 +26,9 @@ const TB_BODY = {
   height: 5.55,           // ground to the crown, with headY below
   hipY: 2.72,
   torsoY: 2.72,
-  shoulderY: 4.62,
-  shoulderX: .62,
-  /* Measured up from the torso group, not from the ground. The shoulders sit at
-     shoulderY - torsoY = 1.9 in the same frame, so anything below that puts the
-     head inside the chest. */
-  headY: 2.5,
+  shoulderY: 4.28,
+  shoulderX: .65,
+  headY: 2.38,
   armUpper: 1.12,
   armFore: .98,
   handRadius: .32,
@@ -194,14 +191,14 @@ function tbBallTexture(primary = "#f6c516", band = "#d8352a") {
 
     /* Two seam bands around the equator, plus polar caps. */
     context.fillStyle = band;
-    context.fillRect(0, height * .42, width, height * .055);
-    context.fillRect(0, height * .525, width, height * .055);
+    context.fillRect(0, height * .44, width, height * .025);
+    context.fillRect(0, height * .535, width, height * .025);
     context.fillStyle = "rgba(0,0,0,.16)";
-    context.fillRect(0, height * .485, width, height * .035);
+    context.fillRect(0, height * .492, width, height * .016);
 
     /* Stitched vertical seams. */
     context.strokeStyle = "rgba(120,72,10,.4)";
-    context.lineWidth = 3;
+    context.lineWidth = 1.6;
     for (let index = 0; index < 6; index += 1) {
       const x = (index / 6) * width + 12;
       context.beginPath();
@@ -242,7 +239,7 @@ function createTetherBall(radius = .29, colours = {}) {
   const material = tbMaterial(`ballmat:${colours.primary}:${colours.band}`, () =>
     new THREE.MeshStandardMaterial({ map: texture, roughness: .62, metalness: .03 }));
   const ball = new THREE.Mesh(
-    tbGeometry(`ballgeo:${radius}`, () => new THREE.SphereGeometry(radius, 32, 24)),
+    tbGeometry(`ballgeo:${radius}`, () => new THREE.SphereGeometry(radius, 48, 32)),
     material
   );
   ball.castShadow = true;
@@ -251,10 +248,13 @@ function createTetherBall(radius = .29, colours = {}) {
     tbGeometry("eyelet", () => new THREE.TorusGeometry(.055, .018, 8, 16)),
     tbStandard(0xb9c2c6, { roughness: .38, metalness: .7 })
   );
-  eyelet.position.y = radius * .96;
+  eyelet.position.y = radius * .98;
   eyelet.rotation.x = Math.PI / 2;
+  eyelet.scale.setScalar(Math.min(1, radius / .43));
   ball.add(eyelet);
   ball.userData.eyelet = eyelet;
+  ball.userData.up = new THREE.Vector3(0, 1, 0);
+  ball.userData.tether = new THREE.Vector3();
   return ball;
 }
 
@@ -404,9 +404,25 @@ function createRopeMesh(rings = 84, sides = 6, radius = .022) {
 }
 
 /** Sweep a circle along the sampled centreline, one frame's worth of rope. */
-function updateRopeMesh(mesh, sim) {
+function updateRopeMesh(mesh, sim, ball) {
   const data = mesh.userData;
   tbRopePoints(sim, data.points);
+  if (ball) {
+    const last = data.points[data.rings - 1];
+    const towardRope = ball.userData.tether.subVectors(data.points[data.rings - 2], last);
+    if (towardRope.lengthSq() > 1e-8) {
+      towardRope.normalize();
+      ball.quaternion.setFromUnitVectors(ball.userData.up, towardRope);
+      ball.rotateY(ball.userData.spin || 0);
+      const eyeletHeight = ball.userData.eyelet.position.y;
+      for (let index = data.rings - 1; index > 1; index -= 1) {
+        const point = data.points[index];
+        const weight = 1 - point.distanceTo(sim.position) / (eyeletHeight * 3);
+        if (weight <= 0) break;
+        point.addScaledVector(towardRope, eyeletHeight * weight);
+      }
+    }
+  }
   const positions = mesh.geometry.attributes.position.array;
   const { rings, sides, radius, tangent, normal, binormal, up } = data;
 
@@ -442,8 +458,17 @@ function tbShirtTexture(primary, secondary, number, label) {
   return tbCanvasTexture(`shirt:${primary}:${secondary}:${number}:${label}`, 256, 256, (context, width, height) => {
     context.fillStyle = tbHex(primary);
     context.fillRect(0, 0, width, height);
+    const fabric = context.createLinearGradient(0, 0, 0, height);
+    fabric.addColorStop(0, "rgba(255,255,255,.07)");
+    fabric.addColorStop(1, "rgba(7,11,19,.27)");
+    context.fillStyle = fabric;
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = "rgba(235,233,226,.15)";
+    for (let y = 2; y < height; y += 5) {
+      for (let x = (y % 2) * 3; x < width; x += 6) context.fillRect(x, y, 2, 1);
+    }
     context.fillStyle = tbHex(secondary);
-    context.fillRect(0, height * .74, width, height * .07);
+    context.fillRect(0, height * .74, width, height * .046);
     context.fillRect(0, 0, width, height * .1);
     context.fillStyle = "rgba(255,255,255,.16)";
     context.fillRect(width * .46, 0, width * .08, height);
@@ -458,100 +483,97 @@ function tbShirtTexture(primary, secondary, number, label) {
   });
 }
 
-/**
- * The head: skull, jaw, cheeks, brow, ears, eyes with real irises, a nose with a
- * bridge, and a mouth. Built as one solid mass rather than a ball with features
- * stuck on the front -- the jaw and cheekbones are what give the profile a
- * silhouette, and at match camera distance the silhouette is most of what reads.
- *
- * The face looks down +Z. Everything here is measured from the head group's
- * origin, which sits at the base of the skull.
- */
+/** One continuous skull, with features placed on its actual surface. */
 function tbBuildFace(head, { skin, hair, hairStyle, seed = 0, eyeTone = 0x4a3b2f }) {
   const random = tbRandom(seed + 3);
-  const shade = tbStandard(new THREE.Color(skin.color).multiplyScalar(.93).getHex(), { roughness: .86 });
-
-  /*
-   * One skull, one jaw, small features. An earlier pass gave the face a brow
-   * ridge, cheekbones and eye sockets as separate spheres, and every one of them
-   * broke the silhouette into a visible lump: overlapping spheres of different
-   * curvature never read as one surface. Everything here except the nose and ears
-   * stays inside the skull's own outline, so the head shades as a single form.
-   */
-  tbOval(tbSphere(head, .3, skin, [0, .03, 0], [1, 1.05, 1], 24), .98);
-  /* Jaw, deliberately smaller than the skull so it tucks in instead of stepping. */
-  tbSphere(head, .2, skin, [0, -.115, .035], [.95, .84, 1], 18);
-  tbSphere(head, .105, skin, [0, -.185, .105], [1.05, .8, .9], 14, false);
-
-  /* Ears, flattened against the skull. */
-  [-1, 1].forEach((side) => {
-    tbSphere(head, .075, skin, [side * .283, -.015, -.005], [.42, 1.15, .85], 10);
-    tbSphere(head, .04, shade, [side * .272, -.02, .01], [.4, 1, .8], 8, false);
+  const profile = Math.floor(random() * 5);
+  const jaw = Math.floor(random() * 5);
+  const width = .287 + profile * .009;
+  const height = .328, depth = .292, centerY = .042;
+  const taper = (y) => 1 - (.08 + jaw * .026) * Math.min(1, Math.max(0, (centerY - y) / .25));
+  const surface = (x, y) => depth * Math.sqrt(Math.max(0, 1 - (x / (width * taper(y))) ** 2 - ((y - centerY) / height) ** 2));
+  const skull = tbGeometry("skull:" + profile + ":" + jaw, () => {
+    const shape = new THREE.SphereGeometry(1, 34, 24);
+    const points = shape.attributes.position;
+    for (let index = 0; index < points.count; index += 1) {
+      const y = points.getY(index) * height + centerY;
+      points.setXYZ(index, points.getX(index) * width * taper(y), y, points.getZ(index) * depth);
+    }
+    shape.computeVertexNormals();
+    return shape;
   });
-
-  /* Eyes. Set close and small: wide, big eyes are what made the old face read as
-     a mannequin. The iris is the cheapest detail that makes a face look human. */
-  const eyeWhite = tbStandard(0xf7f5f1, { roughness: .32 });
-  const iris = tbStandard(eyeTone, { roughness: .3 });
-  const pupil = tbStandard(0x14181f, { roughness: .25 });
-  const glint = tbStandard(0xffffff, { roughness: .1 });
-  [-.097, .097].forEach((x) => {
-    tbSphere(head, .05, eyeWhite, [x, .035, .247], [1, .92, .5], 14, false);
-    tbSphere(head, .026, iris, [x, .033, .272], [1, 1, .45], 12, false);
-    tbSphere(head, .013, pupil, [x, .033, .281], [1, 1, .45], 10, false);
-    tbSphere(head, .007, glint, [x - .011, .046, .284], [1, 1, .45], 8, false);
+  tbMesh(head, skull, skin);
+  const lip = tbStandard(new THREE.Color(skin.color).lerp(new THREE.Color(0x792f36), .31).getHex(), { roughness: .67 });
+  const eyeWhite = tbStandard(0xf7f0e8, { roughness: .46 });
+  const iris = tbStandard(eyeTone, { roughness: .4 });
+  const pupil = tbStandard(0x121419, { roughness: .3 });
+  const glint = tbStandard(0xffffff, { roughness: .2 });
+  const spacing = .088 + random() * .019;
+  const eyeY = .04 + random() * .016;
+  for (const side of [-1, 1]) {
+    const x = side * spacing;
+    const eye = new THREE.Group();
+    eye.position.set(x, eyeY, surface(x, eyeY) + .007);
+    eye.rotation.y = side * .26;
+    head.add(eye);
+    tbSphere(eye, .048, lip, [0, .004, 0], [1.08, .76, .48], 16, false);
+    tbSphere(eye, .045, eyeWhite, [0, 0, .008], [1, .71, .52], 16, false);
+    tbSphere(eye, .027, iris, [0, -.001, .028], [1, 1, .35], 14, false);
+    tbSphere(eye, .012, pupil, [0, -.001, .036], [1, 1, .4], 12, false);
+    tbSphere(eye, .006, glint, [-.008, .008, .042], [1, 1, .55], 8, false);
+    const browY = eyeY + .062;
+    tbSphere(head, .052, hair, [x, browY, surface(x, browY) + .006], [1, .18, .24], 14, false)
+      .rotation.set(0, side * .31, side * (.08 + jaw * .04));
+    tbSphere(head, .064, skin, [side * (width - .012), -.03, -.018], [.52, 1.14, .83], 12);
+    tbSphere(head, .032, lip, [side * (width + .012), -.03, .012], [.34, 1, .46], 10, false);
+  }
+  const noseY = -.042;
+  tbSphere(head, .034, skin, [0, -.013, surface(0, -.013)], [.69, 1.44, 1], 14, false);
+  tbSphere(head, .036 + profile * .003, skin, [0, noseY, surface(0, noseY) + .018], [1, .72, .95], 16, false);
+  const mouthShape = tbGeometry("curved-mouth", () => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-1, .35);
+    shape.quadraticCurveTo(0, -.55, 1, .35);
+    shape.quadraticCurveTo(.5, -.75, 0, -.78);
+    shape.quadraticCurveTo(-.5, -.75, -1, .35);
+    return new THREE.ShapeGeometry(shape, 12);
   });
-
-  /* Brows, angled down toward the nose. */
-  [-1, 1].forEach((side) => {
-    tbMesh(head, tbGeometry("brow", () => new THREE.BoxGeometry(.095, .022, .03)), hair,
-      [side * .097, .1, .258], [1, 1, 1], [0, 0, side * .18], false);
-  });
-
-  /* Nose: a shallow bridge into a small rounded tip. */
-  tbSphere(head, .03, skin, [0, .038, .272], [.8, 1.7, 1], 10, false);
-  tbSphere(head, .042, skin, [0, -.035, .282], [1, .82, 1], 12, false);
-  [-.03, .03].forEach((x) => tbSphere(head, .016, shade, [x, -.052, .272], [1, .8, 1], 8, false));
-
-  /* Mouth: a thin line and nothing else. A lower-lip highlight under it read as a
-     mustache at every distance, which is worse than no lip at all. */
-  tbMesh(head, tbGeometry("mouth", () => new THREE.BoxGeometry(.085, .015, .018)),
-    tbStandard(0x74392f, { roughness: .74 }), [0, -.128, .25], [1, 1, 1], [0, 0, 0], false);
-
-  tbBuildHair(head, { hair, hairStyle, random });
+  const mouthY = -.137;
+  const mouthZ = surface(0, mouthY) + .006;
+  const mouthWidth = .059 + random() * .015;
+  tbSphere(head, mouthWidth, lip, [0, mouthY - .007, mouthZ - .004], [1.08, .29, .21], 16, false);
+  tbMesh(head, mouthShape, tbStandard(0x471f26, { roughness: .75 }),
+    [0, mouthY, mouthZ + .011], [mouthWidth, .018 + random() * .014, 1], [0, 0, 0], false);
+  tbBuildHair(head, { hair, hairStyle, random, width });
 }
 
 /**
  * Hair, styled. Each style starts from the same skull-hugging cap so the hairline
  * sits in the right place, then adds its own mass; the cap alone is "short".
  */
-function tbBuildHair(head, { hair, hairStyle, random }) {
-  /*
-   * Every style here has to stay behind the face. The features sit between z .25
-   * and .33 -- eyes at .247 plus their radius, nose tip at .324 -- so any hair
-   * mass reaching past about z .22 covers them, and a portrait of a covered face
-   * is indistinguishable from a portrait of the back of a head.
-   */
-  if (hairStyle === "buzz") {
-    tbOval(tbSphere(head, .305, hair, [0, .045, -.03], [1, 1.02, 1], 18), .9);
-    return;
-  }
-
-  /*
-   * Skull cap: a dome cut off at the hairline. phiLength is the whole trick here
-   * -- the equator is at PI/2, so anything past it wraps under the eyeline and
-   * paints the middle of the face hair-coloured. This stops just above the brows.
-   */
-  const cap = tbMesh(head, tbGeometry("haircap", () =>
-    new THREE.SphereGeometry(.315, 22, 14, 0, Math.PI * 2, 0, Math.PI * .53)
-  ), hair, [0, .048, -.01], [1, 1.14, 1]);
-  cap.castShadow = true;
-  /* Back and sides, which the cut-off dome leaves bare. Pushed back far enough
-     that it cannot surface through the face. */
-  tbMesh(head, tbGeometry("hairback", () =>
-    new THREE.SphereGeometry(.305, 20, 14, 0, Math.PI * 2, Math.PI * .3, Math.PI * .42)
-  ), hair, [0, .04, -.045], [1, 1.06, .96]);
-  tbSphere(head, .29, hair, [0, .03, -.13], [1, 1, .78], 16);
+function tbBuildHair(head, { hair, hairStyle, random, width }) {
+  const buzz = hairStyle === "buzz";
+  const scaleX = width / .292;
+  const hairline = Math.PI * .428;
+  tbMesh(head, tbGeometry("haircap:" + buzz, () =>
+    {
+      const shape = new THREE.SphereGeometry(buzz ? .323 : .335, 32, 18, 0, Math.PI * 2, 0, hairline);
+      const points = shape.attributes.position;
+      for (let index = 0; index < points.count; index += 1) {
+        const x = points.getX(index), y = points.getY(index), z = points.getZ(index);
+        const sweep = Math.cos(Math.atan2(x, z) * 3 + .62);
+        const edge = Math.min(1, Math.max(0, (.224 - y) / .15));
+        points.setY(index, y + sweep * edge * (buzz ? .008 : .024));
+      }
+      shape.computeVertexNormals();
+      return shape;
+    }
+  ), hair, [0, .041, -.012], [scaleX, 1.065, .96]);
+  // Rear hemisphere, so the nape has coverage and the eyes stay clear.
+  tbMesh(head, tbGeometry("rear-hair", () =>
+    new THREE.SphereGeometry(.313, 24, 18, Math.PI, Math.PI, .36, 2.31)
+  ), hair, [0, .038, -.015], [scaleX, 1.05, .97]);
+  if (buzz) return;
 
   if (hairStyle === "flow") {
     tbMesh(head, tbLathe("hairflow", tbTaperedCapsule(.42, .3, .22, 16), 16), hair,
@@ -572,8 +594,8 @@ function tbBuildHair(head, { hair, hairStyle, random }) {
        from the side without closing over the face. */
     tbSphere(head, .38, hair, [0, .11, -.11], [1, .96, .84], 20);
     for (let index = 0; index < 7; index += 1) {
-      /* Puffs around the back half only: PI/2 to 3PI/2 in z = sin(angle). */
-      const angle = Math.PI / 2 + ((index + .5) / 7) * Math.PI;
+      /* Keep the puffs on the rear hemisphere. */
+      const angle = Math.PI + ((index + .5) / 7) * Math.PI;
       tbSphere(head, .12, hair,
         [Math.cos(angle) * .3, .1 + random() * .12, Math.sin(angle) * .24 - .1], [1, 1, 1], 10, false);
     }
@@ -581,7 +603,7 @@ function tbBuildHair(head, { hair, hairStyle, random }) {
   if (hairStyle === "curls") {
     for (let index = 0; index < 12; index += 1) {
       /* Same back-half arc: a full ring puts curls over the eyes and nose. */
-      const angle = Math.PI / 2 + ((index + .5) / 12) * Math.PI;
+      const angle = Math.PI + ((index + .5) / 12) * Math.PI;
       const ring = index % 2 ? .28 : .22;
       tbSphere(head, .078 + random() * .03, hair,
         [Math.cos(angle) * ring, .08 + random() * .17, Math.sin(angle) * ring * .8 - .04], [1, 1, 1], 8);
@@ -616,7 +638,7 @@ function tbBuildHand(parent, side, skin, band) {
 
   /* Wrist and the meat of the palm. */
   tbMesh(hand, tbGeometry("wrist", () => new THREE.CylinderGeometry(.115, .13, .12, 12)), skin, [0, .07, 0]);
-  tbMesh(hand, tbGeometry("palm", () => new THREE.BoxGeometry(.27, .3, .115)), skin, [0, -.07, 0]);
+  tbSphere(hand, .145, skin, [0, -.079, 0], [1, 1.12, .42], 18);
   /* The pad at the base of the thumb, which is what rounds the palm off. */
   tbSphere(hand, .1, skin, [inward * .1, -.05, .01], [1, 1.25, .95], 10);
   /* Knuckle row, so the back of the hand is not a flat slab. */
@@ -729,7 +751,23 @@ function createPlayer(options = {}) {
   const shirtPlain = tbStandard(primary, { roughness: .8 });
   const accent = tbStandard(secondary, { roughness: .66 });
   const skin = tbStandard(skinTone, { roughness: .84 });
-  const hair = tbStandard(hairTone, { roughness: .95 });
+  const hair = tbMaterial("hair-fibers:" + hairTone, () => {
+    const fiber = tbCanvasTexture("hair-fibers", 256, 128, (context, width, height) => {
+      const random = tbRandom(619);
+      context.fillStyle = "#e9e5e0";
+      context.fillRect(0, 0, width, height);
+      for (let x = -12; x < width + 12; x += 2) {
+        const shade = 159 + Math.floor(random() * 95);
+        context.strokeStyle = "rgba(" + shade + "," + shade + "," + shade + ",.56)";
+        context.lineWidth = random() * 1.1 + .3;
+        context.beginPath();
+        context.moveTo(x, -2);
+        context.bezierCurveTo(x + 12, height * .24, x - 4, height * .72, x + 4, height + 2);
+        context.stroke();
+      }
+    });
+    return new THREE.MeshStandardMaterial({ color: hairTone, map: fiber, roughness: .78 });
+  });
   const shorts = tbStandard(0x333c45, { roughness: .9 });
   const band = tbStandard(0xf6c516, { roughness: .7 });
 
@@ -744,12 +782,12 @@ function createPlayer(options = {}) {
   torso.position.y = TB_BODY.torsoY;
   body.add(torso);
   const head = new THREE.Group();
-  head.position.y = TB_BODY.headY;
+  head.position.y = TB_BODY.headY - .115;
   /* Heads are scaled up a touch past life size. At match camera distance a
      realistically proportioned head is about twenty pixels tall and the character
      reads as a faceless stick; this is the same cheat every sports game makes.
      TB_BODY.height is documentation only, so nothing downstream depends on it. */
-  head.scale.setScalar(1.16);
+  head.scale.setScalar(1.29);
   torso.add(head);
 
   const shoulderY = TB_BODY.shoulderY - TB_BODY.torsoY;
@@ -785,26 +823,13 @@ function createPlayer(options = {}) {
   tbOval(tbMesh(torso, tbLathe(`chest:${female ? "f" : "m"}`, [
     [.40 * chestWidth, .02], [.44 * chestWidth, .2], [.50 * chestWidth, .5],
     [.57 * chestWidth, .82], [.62 * chestWidth, 1.08], [.635 * chestWidth, 1.32],
-    [.60 * chestWidth, 1.54], [.52 * chestWidth, 1.71], [.38 * chestWidth, 1.84],
+    [.625 * chestWidth, 1.54], [.558 * chestWidth, 1.71], [.397 * chestWidth, 1.84],
     [.22, 1.9]
   ], 26), shirt), .82);
-  /* Chest shape under the shirt, so the front is not a smooth revolve. */
-  if (female) {
-    [-.22, .22].forEach((x) => tbOval(tbSphere(torso, .17, shirtPlain, [x, 1.16, .34], [1, .95, .8], 12), 1));
-  } else {
-    [-.2, .2].forEach((x) => tbOval(tbSphere(torso, .21, shirtPlain, [x, 1.24, .28], [1, .78, .62], 12), 1));
-  }
-  /* Shoulder yoke: one bar across the top with a deltoid cap at each end, rather
-     than two loose balls with a gap between them. A limb runs down -Y, so -PI/2
-     about Z lays it along -X and it spans shoulder to shoulder. */
-  tbOval(tbMesh(torso, tbLathe("yoke", tbTaperedCapsule(TB_BODY.shoulderX * 2, .27, .27, 18), 18), shirtPlain,
-    [TB_BODY.shoulderX, shoulderY, 0], [1, 1, 1], [0, 0, -Math.PI / 2]), .92);
-  /* Trapezius: fills the hollow between the neck and each shoulder. */
-  [-1, 1].forEach((side) => tbOval(tbSphere(torso, .26, shirtPlain, [side * .28, 1.78, -.02], [1.1, .62, 1], 12), .9));
   tbMesh(torso, tbGeometry("neckcollar", () => new THREE.TorusGeometry(.21, .042, 8, 22)),
     accent, [0, 1.79, .01], [1.1, .78, .95], [Math.PI / 2, 0, 0], false);
   /* Neck, tapering up into the jaw and set back under the skull. */
-  tbOval(tbMesh(torso, tbLathe("neck", tbTaperedCapsule(.46, .16, .195, 14), 14), skin, [0, 2.22, -.03]), .92);
+  tbOval(tbMesh(torso, tbLathe("neck", tbTaperedCapsule(.46, .16, .195, 14), 14), skin, [0, 2.055, -.03]), .92);
 
   tbBuildFace(head, { skin, hair, hairStyle, seed, eyeTone: pick(TB_EYE_TONES, options.eyeIndex ?? null) });
   /*
@@ -813,52 +838,49 @@ function createPlayer(options = {}) {
    * top of it, and every brim runs along +Z because that is where the face is --
    * tbBuildFace puts the eyes and nose at positive z.
    */
-  const hatted = accessory === "cap" || accessory === "beanie" || accessory === "visor";
-  if (!hatted) {
+  if (accessory === "headband") {
     tbMesh(head, tbGeometry("sweatband", () => new THREE.TorusGeometry(.325, .045, 8, 20)),
-      accessory === "headband" ? shirtPlain : band, [0, .13, 0], [1, 1, .96], [Math.PI / 2, 0, 0]);
+      shirtPlain, [0, .167, 0], [1.025, 1, .97], [Math.PI / 2, 0, 0]);
   }
   if (accessory === "cap" || accessory === "beanie") {
-    tbMesh(head, tbGeometry("capcrown", () => new THREE.SphereGeometry(.345, 18, 12, 0, Math.PI * 2, 0, Math.PI * .56)),
-      shirtPlain, [0, .03, -.01], [1, .95, 1]);
+    tbMesh(head, tbGeometry("capcrown", () => new THREE.SphereGeometry(.349, 24, 16, 0, Math.PI * 2, 0, Math.PI * .46)),
+      shirtPlain, [0, .102, -.01], [1.04, .98, 1]);
   }
   if (accessory === "beanie") {
     tbMesh(head, tbGeometry("beaniecuff", () => new THREE.TorusGeometry(.335, .06, 8, 20)),
-      accent, [0, .1, 0], [1, 1, .96], [Math.PI / 2, 0, 0]);
+      accent, [0, .155, 0], [1.03, 1, .96], [Math.PI / 2, 0, 0]);
   }
   if (accessory === "visor") {
     tbMesh(head, tbGeometry("visorband", () => new THREE.TorusGeometry(.33, .05, 8, 20)),
-      shirtPlain, [0, .13, 0], [1, 1, .96], [Math.PI / 2, 0, 0]);
+      shirtPlain, [0, .158, 0], [1.04, 1, .96], [Math.PI / 2, 0, 0]);
   }
   if (accessory === "cap" || accessory === "visor") {
     /* thetaStart at -PI/2 over PI is the half-disc that faces +Z; the default
        half sits on +X and would put the brim over one ear. */
     tbMesh(head, tbGeometry("hatbrim", () => new THREE.CylinderGeometry(
       .31, .31, .035, 18, 1, false, -Math.PI / 2, Math.PI
-    )), accent, [0, accessory === "visor" ? .11 : .05, .02], [1, 1, 1.28]);
+    )), accent, [0, .155, .043], [1.02, 1, 1.12], [-.08, 0, 0]);
   }
   if (accessory === "glasses") {
     const frame = tbStandard(0x20262e, { roughness: .45 });
     [-.11, .11].forEach((x) => {
       tbMesh(head, tbGeometry("lensring", () => new THREE.TorusGeometry(.075, .016, 8, 18)),
-        frame, [x, .05, .265], [1, 1, .8]);
+        frame, [x, .053, .327], [1, 1, .8], [0, Math.sign(x) * .14, 0], false);
     });
-    tbBox(head, [.07, .016, .016], frame, [0, .05, .285], [0, 0, 0], false);
+    tbBox(head, [.075, .014, .016], frame, [0, .057, .343], [0, 0, 0], false);
   }
 
   /* Arms: a sleeved upper arm, a bare forearm that tapers into the wrist, and a
      real hand on the end. The hand group's origin is the legal striking surface,
      and it is the only thing on the arm the physics knows about. */
   [["left", armLeft, foreLeft], ["right", armRight, foreRight]].forEach(([side, arm, fore]) => {
-    /* Deltoid cap over the shoulder joint. */
-    tbSphere(arm, .215, shirtPlain, [0, -.03, 0], [1, 1.05, 1], 14);
     /* Bare upper arm all the way down, so a short sleeve shows skin under it. */
     tbMesh(arm, tbLathe("upperarm", tbTaperedCapsule(TB_BODY.armUpper, .155, .125, 14), 14), skin);
     /* Bicep swell on the front of the arm. */
     tbSphere(arm, .13, skin, [0, -TB_BODY.armUpper * .42, .03], [.85, 1.5, .9], 12, false);
     /* Sleeve: a short cone over the top third of the arm, with a hem band. */
     tbMesh(arm, tbLathe("sleeve", [
-      [.205, -TB_BODY.armUpper * .46], [.2, -TB_BODY.armUpper * .3], [.21, -.06], [.225, .06], [.19, .14]
+      [.205, -TB_BODY.armUpper * .46], [.2, -TB_BODY.armUpper * .3], [.21, -.06], [.208, .025], [.162, .095], [.073, .127], [0, .135]
     ], 16), shirtPlain);
     tbMesh(arm, tbGeometry("sleevehem", () => new THREE.TorusGeometry(.2, .026, 8, 16)),
       accent, [0, -TB_BODY.armUpper * .46, 0], [1, 1, 1], [Math.PI / 2, 0, 0], false);
@@ -932,10 +954,10 @@ function createPlayer(options = {}) {
    * round both hands swing inward and finish inside the chest.
    */
   group.userData.restPose = {
-    armLeft: new THREE.Euler(.16, 0, -.14),
-    armRight: new THREE.Euler(.16, 0, .14),
-    foreLeft: new THREE.Euler(-.5, 0, 0),
-    foreRight: new THREE.Euler(-.5, 0, 0)
+    armLeft: new THREE.Euler(.06, 0, -.115),
+    armRight: new THREE.Euler(.06, 0, .115),
+    foreLeft: new THREE.Euler(-.28, 0, 0),
+    foreRight: new THREE.Euler(-.34, 0, 0)
   };
   group.traverse((node) => { if (node.isMesh) node.castShadow = true; });
   tbResetPose(group);

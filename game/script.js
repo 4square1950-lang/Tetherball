@@ -57,6 +57,12 @@ const TOURNAMENT_NAMES = [
 
 const screens = {
   menu: $("#main-menu-screen"),
+  campaign: $("#campaign-screen"),
+  explore: $("#explore-screen"),
+  profile: $("#profile-screen"),
+  stats: $("#stats-screen"),
+  standings: $("#standings-screen"),
+  clans: $("#clans-screen"),
   quickplay: $("#quickplay-screen"),
   local: $("#local-screen"),
   tournament: $("#tournament-screen"),
@@ -145,20 +151,41 @@ function configFromRules(rules) {
 
 function showScreen(name) {
   Object.entries(screens).forEach(([key, screen]) => screen.classList.toggle("active", key === name));
+  if (state.screen === "profile" && name !== "profile") tbCloseCapturePreview();
+  if (["stats", "standings", "clans"].includes(name) && !["stats", "standings"].includes(state.screen)) state.clubReturn = state.screen === "profile" ? "profile" : "menu";
   state.screen = name;
   if (name !== "game") stopMatch();
   if (name !== "menu") stopMenuScene();
   if (name === "menu") startMenuScene();
+  if (name === "campaign") tbOpenMap();
+  else tbCloseMap();
+  if (name === "explore") tbWalkOpen();
+  else tbWalkClose();
+  if (name === "practice") tbRenderDrillMenu();
+  if (name === "profile") { tbRenderProfile(); tbShowProfileView(tbProfileView); }
+  if (name === "stats") tbRenderStats();
+  if (name === "standings") tbRenderStandings();
+  if (name === "clans") tbRenderClans();
+  if (name === "credits") tbRenderCredits();
+  $("#creditsBtn").disabled = !tbCareer.paper;
   /* The roster viewer is a second WebGL context with its own loop: it runs only
      while its screen is up. */
   if (name === "players") startRosterView();
+  else if (name === "profile") startRosterView($("#profileCharacter"), tbCharacterForSlot(0));
   else stopRosterView();
   /* The match loop picks its own area each frame; menus are always the menu list. */
   if (name !== "game") playMusic("menu");
   /* The bar collapses to a lip during a match so it never covers the court. */
-  document.body.classList.toggle("music-collapsed", name === "game");
+  document.body.classList.toggle("music-collapsed", name === "game" || name === "explore");
+  updatePlayerBarToggle();
+}
+
+function updatePlayerBarToggle() {
   const collapse = $("#pbCollapse");
-  if (collapse) collapse.textContent = name === "game" ? "▴" : "▾";
+  const closed = document.body.classList.contains("music-collapsed");
+  collapse.textContent = closed ? "▴" : "▾";
+  collapse.setAttribute("aria-label", closed ? "Show soundtrack controls" : "Collapse the player");
+  collapse.setAttribute("aria-expanded", String(!closed));
 }
 
 function setMessage(text, sub = "", flash = false) {
@@ -188,12 +215,17 @@ const MENU_VENUE = "schoolwall";
 function startMenuScene() {
   if (!state.options.menuScene || state.menuScene) return;
   const container = $("#menuStage");
-  const venue = getVenue(MENU_VENUE);
+  const base = getVenue(MENU_VENUE);
+  const venue = { ...base, props: ["lines"], sunIntensity: 1.05, ambientIntensity: .76 };
   const scene = new THREE.Scene();
   const sim = tbCreateSim();
   const environment = createCourt(scene, venue, sim.config);
-  const camera = new THREE.PerspectiveCamera(44, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), .1, 260);
+  tbBuildTitleBackdrop(scene, environment);
+  const camera = new THREE.PerspectiveCamera(40, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), .1, 260);
   const renderer = createRenderer(container);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.04;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
   const ball = createTetherBall(sim.config.ballRadius);
   scene.add(ball);
@@ -203,13 +235,7 @@ function startMenuScene() {
   scene.add(shadow);
 
   const players = [0, 1].map((index) => {
-    const sign = index === 0 ? 1 : -1;
-    const player = createPlayer({
-      seed: index * 31 + 7,
-      primary: index === 0 ? venue.p1 : venue.p2,
-      secondary: 0xf7f9fb,
-      number: index + 1
-    });
+    const player = tbCharacterModel(tbFindPlayer(index ? "ari" : "ada"));
     /* Near player foreground-left, far player past the pole under the lamp. */
     player.position.set(index === 0 ? -1.6 : 4.6, 0, index === 0 ? 6 : -4.4);
     player.rotation.y = Math.atan2(-player.position.x, -player.position.z);
@@ -268,17 +294,17 @@ function startMenuScene() {
      */
     menu.azimuth += delta * .035;
     const sway = Math.sin(menu.azimuth) * .11;
-    const radius = 22 + Math.sin(menu.azimuth * .6) * 1.2;
+    const radius = 23.5 + Math.sin(menu.azimuth * .6) * 1.25;
     menu.camera.position.set(
       Math.cos(1.28 + sway) * radius,
-      6 + Math.sin(menu.azimuth * .8) * .35,
+      6.6 + Math.sin(menu.azimuth * .8) * .55,
       Math.sin(1.28 + sway) * radius
     );
-    menu.camera.lookAt(3, 4.3, -1.2);
+    menu.camera.lookAt(3, 5.65, -2.7);
 
     menu.players.forEach((player, index) => {
       player.rotation.y = Math.atan2(menu.sim.position.x - player.position.x, menu.sim.position.z - player.position.z);
-      player.position.y = Math.abs(Math.sin(performance.now() * .0016 + index)) * .04;
+      tbWalkPose(player, performance.now() * .003 + index * 2, Math.hypot(menu.sim.position.x - player.position.x,menu.sim.position.z - player.position.z) < 3.8);
       /* Whoever the ball is nearest reaches for it, so the shot always has a
          player in the middle of a swing rather than two people standing still. */
       const gap = Math.hypot(menu.sim.position.x - player.position.x, menu.sim.position.z - player.position.z);
@@ -396,7 +422,22 @@ function createPlayerRuntime(index, setup, venue) {
    point of picking her; a name the player actually typed is left alone. */
 const TB_PLACEHOLDER_NAMES = ["player 1", "player 2", "cpu", "you", "opponent", "partner", "feeder"];
 
+let tbPendingMatch;
 function startMatch(setup) {
+  const dialog = $("#matchBriefing");
+  if (dialog.open) return;
+  tbPendingMatch = setup;
+  const venue = setup.mode === "campaign" ? tbCampaignVenue(setup.stop) : getVenue(setup.venueKey || state.venueKey);
+  const target = setup.rules?.target || OFFICIAL_TARGET;
+  $("#briefingVenue").textContent = venue.name + (setup.mode === "practice" ? " · Practice" : " · First to " + target + (target === 1 ? " game" : " games"));
+  for (const cell of dialog.querySelectorAll("[data-briefing-slot]")) {
+    cell.hidden = !setup.players[Number(cell.dataset.briefingSlot)]?.isHuman;
+  }
+  dialog.returnValue = "back";
+  dialog.showModal();
+}
+
+function launchMatch(setup) {
   stopMatch();
   showScreen("game");
   /* Every mode routes through here, so this is the one place the roster has to
@@ -408,13 +449,15 @@ function startMatch(setup) {
       entry.name = entry.character.name;
     }
   });
-  const venue = getVenue(setup.venueKey || state.venueKey);
+  const venue = setup.mode === "campaign" ? tbCampaignVenue(setup.stop) : getVenue(setup.venueKey || state.venueKey);
   const rules = setup.rules || defaultCustom();
   const container = $("#renderer-container");
 
   const scene = new THREE.Scene();
   const sim = tbCreateSim(configFromRules(rules));
-  const environment = createCourt(scene, venue, sim.config);
+  const environment = setup.mode === "campaign"
+    ? tbWalkLayout(scene, setup.stop, sim.config, false)
+    : createCourt(scene, venue, sim.config);
   const camera = new THREE.PerspectiveCamera(46, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), .1, 300);
   const renderer = createRenderer(container, false);
 
@@ -434,7 +477,7 @@ function startMatch(setup) {
     const runtime = createPlayerRuntime(index, setup.players[index], venue);
     const look = runtime.character.look;
     runtime.model = createPlayer({
-      seed: index * 47 + 5,
+      seed: tbRosterSeed(runtime.character.id),
       /* The character's kit, not the venue's: a roster you can see is the point.
          The venue colour stays on the control ring and the HUD, which is what
          actually has to stay readable per side. */
@@ -473,11 +516,13 @@ function startMatch(setup) {
     server, serveTravel: 0, serveStruck: false, receiverLocked: true,
     forceServer: setup.forceServer ?? null, lastWinner: server,
     rally: 0, deadTimer: 0, practice: setup.mode === "practice",
+    drill: setup.mode === "practice" ? tbNewDrill(setup.practiceMode) : null,
     scoring: setup.mode !== "practice",
     stats: newGameStats(), matchStats: newGameStats(),
     cameraMode: state.options.camera || "broadcast",
     cameraAzimuth: Math.PI / 2, cameraRadius: CAMERA_PRESETS.broadcast.radius,
     cameraHeight: CAMERA_PRESETS.broadcast.height, cameraDrag: null,
+    framingPoint: new THREE.Vector3(), framingDirection: new THREE.Vector3(),
     freeYaw: Math.PI / 2, freePitch: .52, freeDistance: 23,
     debug: state.options.debug === true,
     paused: false, over: false, lastHit: null, aiTarget: null,
@@ -487,6 +532,7 @@ function startMatch(setup) {
   $("#debugPanel").hidden = !state.match.debug;
   $("#summaryOverlay").hidden = true;
   $("#pauseOverlay").hidden = true;
+  tbCaptureNotice("");
   $("#foulBanner").hidden = true;
   $("#chargeStrip").hidden = !players.some((player) => player.isHuman);
 
@@ -495,6 +541,7 @@ function startMatch(setup) {
   beginServe(server);
   buildDebugRows();
   updateHud();
+  tbUpdateDrillHud(state.match);
 
   const animate = () => {
     const match = state.match;
@@ -522,6 +569,7 @@ function newGameStats() {
 function stopMatch() {
   const match = state.match;
   if (!match) return;
+  tbStopRecording();
   cancelAnimationFrame(match.frame);
   unbindMatchInput();
   match.renderer.dispose();
@@ -597,7 +645,7 @@ function unbindMatchInput() {
 
 function handleKeyDown(event) {
   const match = state.match;
-  if (!match) return;
+  if (!match || $("#matchBriefing").open) return;
   if (event.code === "Escape") {
     event.preventDefault();
     setPaused(!match.paused);
@@ -1030,6 +1078,7 @@ function recordHit(match, player, speed, before) {
     stats.fastest = Math.max(stats.fastest, speed);
   });
   match.rally += 1;
+  tbDrillHit(match, player);
   match.stats.longestRally = Math.max(match.stats.longestRally, match.rally);
   match.matchStats.longestRally = Math.max(match.matchStats.longestRally, match.rally);
   void before;
@@ -1192,6 +1241,7 @@ function beginServe(serverIndex) {
   match.phase = "serveSetup";
   match.phaseTimer = 0;
   match.serveStruck = false;
+  if (match.drill) match.drill.manualServe = false;
   match.receiverLocked = true;
   match.rally = 0;
   match.deadTimer = 0;
@@ -1267,6 +1317,7 @@ function finishGame(match, winnerIndex, reason) {
   match.stats.duration = (performance.now() - match.stats.startedAt) / 1000;
   match.lastWinner = winnerIndex;
   if (match.scoring) match.games[winnerIndex] += 1;
+  if (match.drill?.id === "spar" && match.players[winnerIndex].isHuman && reason !== "FORFEIT") tbAdvanceDrill(match);
   const winner = match.players[winnerIndex];
   setMessage(`${winner.name.toUpperCase()} WINS`, reason === "FORFEIT" ? "GAME FORFEITED" : "ROPE FULLY WOUND", true);
   playSfx("gameWin");
@@ -1287,7 +1338,7 @@ function showSummary(match, winnerIndex, reason, setOver) {
   stats.duration = (performance.now() - stats.startedAt) / 1000;
   const average = stats.totalHits ? stats.speedSum / stats.totalHits : 0;
   const foulLines = stats.fouls.length
-    ? stats.fouls.map((foul) => `${match.players[foul.player].name}: ${foul.code}`).join("<br />")
+    ? stats.fouls.map((foul) => `${match.players[foul.player].name}: ${foul.code}`).join("\n")
     : "None";
 
   $("#summaryKicker").textContent = setOver
@@ -1307,8 +1358,16 @@ function showSummary(match, winnerIndex, reason, setOver) {
     [setOver ? "Set duration" : "Game duration", formatDuration(stats.duration)],
     ["Fouls", foulLines]
   ];
-  $("#summaryStats").innerHTML = rows.map(([label, value]) =>
-    `<div class="summary-row"><small>${label}</small><b>${value}</b></div>`).join("");
+  const summaryRows = $("#summaryStats");
+  summaryRows.replaceChildren();
+  for (const [label, value] of rows) {
+    const row = document.createElement("div"); row.className = "summary-row";
+    const labelText = document.createElement("small"); labelText.textContent = label;
+    const valueText = document.createElement("b"); valueText.textContent = value;
+    row.append(labelText, valueText); summaryRows.append(row);
+  }
+  if (setOver) { tbStopRecording(); tbRecordSet(match, winnerIndex); }
+  $("#summaryCreditsBtn").hidden = !setOver || !tbCareer.paper;
 
   const tournament = match.setup.mode === "tournament" ? state.tournament : null;
   if (setOver && tournament) advanceTournament(match, winnerIndex);
@@ -1318,6 +1377,8 @@ function showSummary(match, winnerIndex, reason, setOver) {
   $("#summaryNextBtn").textContent = setOver
     ? (tournament ? (tournament.done || tournament.eliminated ? "BACK TO BRACKET ▶" : "NEXT ROUND ▶") : "REMATCH ▶")
     : "NEXT GAME ▶";
+  if (match.drill?.done) $("#summaryNextBtn").textContent = "Back to drills";
+  if (setOver && match.setup.mode === "campaign") $("#summaryNextBtn").textContent = "Back to world map";
   $("#summaryNextBtn").dataset.setOver = setOver ? "1" : "";
   $("#summaryOverlay").hidden = false;
   if (setOver) {
@@ -1484,6 +1545,7 @@ function updateMatch(match, delta) {
   updateBallVisuals(sim, match.ball, match.trail, match.rope, match.shadow, delta);
   updateEnvironment(match.environment, delta);
   updateCamera(match, delta);
+  updateFenceVisibility(match.camera, match.environment, match.sim.config.courtRadius);
   updateDebugGizmos(match.gizmos, sim, match.aiTarget);
   updateHud();
   if (match.debug) updateDebugPanel(match);
@@ -1516,6 +1578,9 @@ function handleHumanActions(match, player, intent, delta) {
   const canAct = match.phase === "play" || match.phase === "serveLock"
     || (match.phase === "serveToss" && player.index === match.server);
 
+  if (match.drill?.id === "free" && match.phase === "serveToss" && player.index === match.server && !player.swing && (intent.power || intent.placement || (!intent.hit && player.charging))) {
+    match.drill.manualServe = true;
+  }
   player.blocking = Boolean(intent.block) && canAct && !player.swing;
 
   if (!canAct) {
@@ -1613,14 +1678,11 @@ function updateModels(match, delta) {
 
 function updateBallVisuals(sim, ball, trail, rope, shadow, delta) {
   ball.position.copy(sim.position);
-  /* Roll the ball to match the way it is travelling. */
   const speed = sim.velocity.length();
-  if (speed > .05) {
-    const axis = swingScratch.point.set(-sim.velocity.z, 0, sim.velocity.x).normalize();
-    ball.rotateOnWorldAxis(axis, (speed / Math.max(.05, sim.config.ballRadius)) * delta * .35);
-  }
   if (trail && trail.visible) updateBallTrail(trail, sim.position, speed);
-  updateRopeMesh(rope, sim);
+  const spin = (ball.userData.spin || 0) + speed * delta * .21;
+  ball.userData.spin = spin % (Math.PI * 2);
+  updateRopeMesh(rope, sim, ball);
   if (shadow) {
     shadow.position.set(sim.position.x, .02, sim.position.z);
     const height = clamp(sim.position.y, .3, 10);
@@ -1756,6 +1818,41 @@ function updateCamera(match, delta) {
   );
   const lookHeight = preset.look + clamp(sim.position.y - 4, 0, 5.5) * .42;
   match.camera.lookAt(0, lookHeight, 0);
+  if (match.cameraMode !== "close") frameCourt(match);
+}
+
+/** Keep the boundary, pole, and ball inside the wide cameras. */
+function frameCourt(match) {
+  const { camera, sim } = match;
+  const tangent = Math.tan(camera.fov * Math.PI / 360);
+  const frame = match.framingPoint;
+  camera.updateMatrixWorld();
+  let backUp = 0;
+  const include = (x, y, z) => {
+    frame.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+    backUp = Math.max(backUp,
+      frame.z + Math.abs(frame.x) / (tangent * camera.aspect * .88),
+      frame.z + Math.abs(frame.y) / (tangent * .72));
+  };
+  for (let segment = 0; segment < 24; segment += 1) {
+    const angle = segment * Math.PI / 12;
+    include(sim.config.courtRadius * Math.cos(angle), 0, sim.config.courtRadius * Math.sin(angle));
+  }
+  include(0, sim.config.poleHeight + .3, 0);
+  include(sim.position.x, sim.position.y + sim.config.ballRadius, sim.position.z);
+  camera.position.addScaledVector(camera.getWorldDirection(match.framingDirection), -backUp);
+}
+
+function updateFenceVisibility(activeCamera, environment, radius) {
+  const camera = activeCamera.position;
+  for (const { panel, z, halfWidth, height } of environment.fences) {
+    const nearEdge = Math.sign(z) * radius;
+    const denominator = camera.z - nearEdge;
+    const fraction = denominator ? (z - nearEdge) / denominator : 0;
+    const blocksView = fraction > 0 && fraction < 1 &&
+      Math.abs(camera.x * fraction) < halfWidth && camera.y * fraction < height + .4;
+    panel.visible = !blocksView;
+  }
 }
 
 /* ---------------------------------------------------------------------- HUD */
@@ -1764,6 +1861,7 @@ function updateHud() {
   const match = state.match;
   if (!match) return;
   const sim = match.sim;
+  if (match.drill) tbUpdateDrillHud(match);
   $("#hudName1").textContent = match.players[0].name.toUpperCase();
   $("#hudName2").textContent = match.players[1].name.toUpperCase();
   $("#hudGames1").textContent = String(match.games[0]);
@@ -1777,8 +1875,10 @@ function updateHud() {
   $("#wrapFill1").style.width = `${Math.max(0, fraction) * 50}%`;
   $("#wrapFill2").style.right = "50%";
   $("#wrapFill2").style.width = `${Math.max(0, -fraction) * 50}%`;
-  $("#wrapReadout").textContent =
-    `${tbTurns(sim.wrap).toFixed(2)} wraps · ${tbTurns(sim.maxWrap).toFixed(2)} to win · rope ${sim.freeLength.toFixed(2)} ft`;
+  const wraps = Math.abs(tbTurns(sim.wrap));
+  const leader = sim.wrap > 0 ? match.players[0] : match.players[1];
+  const progress = wraps < .05 ? "Neutral" : leader.name + " leads";
+  $("#wrapReadout").textContent = progress + " · " + wraps.toFixed(1) + " / " + tbTurns(sim.maxWrap).toFixed(1) + " wraps";
 
   $("#rallyReadout").textContent = `RALLY ${match.rally}`;
   $("#serveReadout").textContent = `SERVE · ${match.players[match.server].name.toUpperCase()}`;
@@ -1888,7 +1988,8 @@ function cpuSetup(name, difficulty) {
 }
 
 function startQuickPlay() {
-  const playerName = $("#quickPlayerName").value.trim() || "Player 1";
+  const enteredName = $("#quickPlayerName").value.trim();
+  const playerName = !enteredName || enteredName === "Player 1" ? tbCareer.name || "Player 1" : enteredName;
   const cpuName = $("#quickOpponentName").value.trim() || "CPU";
   const side = Number($("#quickSide").value) === -1 ? 1 : 0;
   const rules = { ...defaultCustom(), target: Number($("#quickTarget").value) || OFFICIAL_TARGET, difficulty: state.difficulty };
@@ -2024,6 +2125,7 @@ function advanceTournament(match, winnerIndex) {
   if (survivors.length === 1) {
     tournament.champion = survivors[0];
     tournament.done = true;
+    if (tournament.champion.human) { tbDetails.titles = (tbDetails.titles || 0) + 1; tbSaveDetails(); }
   }
   renderTournament();
 }
@@ -2200,7 +2302,8 @@ function buildCredits() {
     ["DESIGN & CODE", CREDITS_AUTHOR],
     ["RULES", "Adapted from the published Franklin Sports tetherball rules"],
     ["PHYSICS", "Inextensible rope constraint · real wrap-angle bookkeeping"],
-    ["MODELS", "Built from primitives at runtime"],
+    ["ART & ANIMATION", "Playable models, kit design and in-game celebrations"],
+    ["MAP", "Made with Natural Earth"],
     ["SOUNDTRACK", "Tetherball: Official Game Soundtrack"],
     ["", "Porchlight Static · Rope Burn · Sundown Drive"],
     ["SOUND EFFECTS", "Synthesised in the browser, no samples"],
@@ -2298,13 +2401,16 @@ function tbCharacterModel(player) {
 
 /** Shared lighting for both the card portraits and the live profile viewer. */
 function tbPortraitLights(scene) {
-  scene.add(new THREE.HemisphereLight(0xf2f8ff, 0x33455c, 1.05));
-  const key = new THREE.DirectionalLight(0xfff6e2, 1.45);
+  scene.add(new THREE.HemisphereLight(0xfff2dd, 0x525970, .8));
+  const key = new THREE.DirectionalLight(0xfff1db, 1.12);
   key.position.set(-3.2, 7, 5.4);
   scene.add(key);
-  const fill = new THREE.DirectionalLight(0xbfd8ff, .55);
-  fill.position.set(4.5, 3, -3.5);
+  const fill = new THREE.DirectionalLight(0xc3d8ff, .38);
+  fill.position.set(4.5, 3.7, 4.1);
   scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xfad888, .52);
+  rim.position.set(1.5, 6.4, -4);
+  scene.add(rim);
   return key;
 }
 
@@ -2329,6 +2435,8 @@ function buildRosterPortraits() {
   }
   renderer.setPixelRatio(1);
   renderer.setSize(180, 180, false);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = .94;
   if ("outputColorSpace" in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
   else renderer.outputEncoding = THREE.sRGBEncoding;
 
@@ -2339,12 +2447,12 @@ function buildRosterPortraits() {
      top, so the frame is centred just above the chin with the shoulders showing
      underneath -- a card is identified by its face, not by its shorts. */
   const camera = new THREE.PerspectiveCamera(23, 1, .1, 40);
-  camera.position.set(1.5, 5.25, 3.9);
-  camera.lookAt(0, 4.95, 0);
+  camera.position.set(.36, 5.23, 3.42);
+  camera.lookAt(0, 4.98, 0);
 
   TB_ROSTER.forEach((player) => {
     const model = tbCharacterModel(player);
-    model.rotation.y = -.3;
+    model.rotation.y = -.17;
     scene.add(model);
     renderer.render(scene, camera);
     rosterPortraits.set(player.id, renderer.domElement.toDataURL("image/png"));
@@ -2360,8 +2468,8 @@ function buildRosterPortraits() {
  * behind a menu is the easiest way to make a game feel slow.
  */
 const rosterView = {
-  renderer: null, scene: null, camera: null, model: null, id: null,
-  frame: 0, clock: 0, spin: 0, zoom: 0, celebrating: false, failed: false,
+  renderer: null, scene: null, camera: null, model: null, id: null, host: null, observer: null,
+  frame: 0, spin: 0, zoom: 0, closeup: false, celebrating: false, failed: false,
   /* Where the camera is pointed, eased toward the torso while celebrating and
      back to standing chest height when idle. */
   focus: null, focusTarget: null
@@ -2370,9 +2478,9 @@ const rosterView = {
 /** Chest height of a standing figure: the resting focus for the roster camera. */
 const TB_ROSTER_REST_FOCUS = [0, 2.78, 0];
 
-function initRosterView() {
-  if (rosterView.renderer || rosterView.failed) return Boolean(rosterView.renderer);
-  const host = $("#rosterFigure");
+function initRosterView(host = $("#rosterFigure")) {
+  if (rosterView.failed) return false;
+  if (rosterView.renderer) { attachRosterCanvas(host); return true; }
   if (!host || typeof THREE === "undefined") return false;
   try {
     rosterView.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -2386,8 +2494,9 @@ function initRosterView() {
   else renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = .94;
   renderer.domElement.classList.add("roster-canvas");
-  host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
   const key = tbPortraitLights(scene);
@@ -2402,7 +2511,7 @@ function initRosterView() {
      rather than floating in the panel. */
   const floor = new THREE.Mesh(
     new THREE.CylinderGeometry(2.1, 2.25, .14, 40),
-    new THREE.MeshStandardMaterial({ color: 0x9fd2ef, roughness: .85 })
+    new THREE.MeshStandardMaterial({ color: 0x292d36, roughness: .72 })
   );
   floor.position.y = -.07;
   floor.receiveShadow = true;
@@ -2412,15 +2521,26 @@ function initRosterView() {
   rosterView.camera = new THREE.PerspectiveCamera(30, 1, .1, 60);
   rosterView.focus = new THREE.Vector3(...TB_ROSTER_REST_FOCUS);
   rosterView.focusTarget = new THREE.Vector3();
-  resizeRosterView();
+  rosterView.observer = new ResizeObserver(resizeRosterView);
+  attachRosterCanvas(host);
   return true;
 }
 
+function attachRosterCanvas(host) {
+  if (rosterView.host === host) return;
+  rosterView.observer.disconnect();
+  host.replaceChildren(rosterView.renderer.domElement);
+  rosterView.host = host;
+  rosterView.observer.observe(host);
+  resizeRosterView();
+}
+
 function resizeRosterView() {
-  const host = $("#rosterFigure");
+  const host = rosterView.host;
   if (!rosterView.renderer || !host) return;
-  const width = Math.max(80, host.clientWidth);
-  const height = Math.max(120, host.clientHeight);
+  const width = host.clientWidth;
+  const height = host.clientHeight;
+  if (!width || !height) return;
   rosterView.renderer.setSize(width, height, false);
   rosterView.camera.aspect = width / height;
   applyRosterFraming();
@@ -2439,6 +2559,14 @@ function resizeRosterView() {
 function applyRosterFraming() {
   const camera = rosterView.camera;
   if (!camera) return;
+  if (rosterView.host === $("#rosterFigure") && rosterView.closeup && !rosterView.celebrating) {
+    const distance = camera.aspect < .72 ? 3.58 : 2.98;
+    camera.fov = 26;
+    camera.position.set(.05, 5.18, distance);
+    camera.lookAt(0, 4.99, 0);
+    camera.updateProjectionMatrix();
+    return;
+  }
   const zoom = rosterView.zoom;
   const focus = rosterView.focus;
   camera.fov = 34 + zoom * 8;
@@ -2447,8 +2575,8 @@ function applyRosterFraming() {
   camera.updateProjectionMatrix();
 }
 
-function setRosterViewCharacter(player) {
-  if (!initRosterView() || rosterView.id === player.id) return;
+function setRosterViewCharacter(player, host = $("#rosterFigure")) {
+  if (!initRosterView(host) || rosterView.id === player.id) return;
   if (rosterView.model) rosterView.scene.remove(rosterView.model);
   rosterView.model = tbCharacterModel(player);
   rosterView.model.traverse((node) => { if (node.isMesh) node.castShadow = true; });
@@ -2458,8 +2586,11 @@ function setRosterViewCharacter(player) {
   rosterView.celebrating = false;
 }
 
-function startRosterView() {
-  if (!initRosterView() || rosterView.frame) return;
+function startRosterView(host = $("#rosterFigure"), player) {
+  if (!initRosterView(host)) return;
+  if (player) setRosterViewCharacter(player, host);
+  resizeRosterView();
+  if (rosterView.frame) return;
   let last = performance.now();
   const tick = (now) => {
     const delta = Math.min(.05, (now - last) / 1000);
@@ -2474,7 +2605,7 @@ function startRosterView() {
       rosterView.spin += delta * .34;
       tbResetPose(rosterView.model, Math.min(1, delta * 6));
     }
-    rosterView.model.rotation.y = rosterView.celebrating ? -.12 : Math.sin(rosterView.spin) * .85 - .18;
+    rosterView.model.rotation.y = rosterView.celebrating ? -.12 : Math.sin(rosterView.spin) * (rosterView.closeup ? .13 : .37) - .13;
 
     /* Follow the torso through a celebration. The pose was applied after the last
        render, so the world matrices are a frame stale until this refreshes them. */
@@ -2520,6 +2651,8 @@ function tbSetCharacterForSlot(index, id) {
 }
 
 function initRoster() {
+  $("#rosterFullView").addEventListener("click", () => setRosterCloseup(false));
+  $("#rosterFaceView").addEventListener("click", () => setRosterCloseup(true));
   $("#rosterSortPrev").addEventListener("click", () => cycleRosterSort(-1));
   $("#rosterSortNext").addEventListener("click", () => cycleRosterSort(1));
 
@@ -2547,7 +2680,13 @@ function initRoster() {
   });
 
   rosterState.focus = tbCharacterForSlot(0).id;
-  renderRoster();
+}
+
+function setRosterCloseup(closeup) {
+  rosterView.closeup = closeup;
+  $("#rosterFaceView").setAttribute("aria-pressed", String(closeup));
+  $("#rosterFullView").setAttribute("aria-pressed", String(!closeup));
+  applyRosterFraming();
 }
 
 function cycleRosterSort(step) {
@@ -2587,12 +2726,14 @@ function renderRoster() {
   $("#rosterSlotYou").classList.toggle("active", rosterState.slot === 0);
   $("#rosterSlotFoe").classList.toggle("active", rosterState.slot === 1);
   $("#rosterHint").textContent = rosterState.slot === 0
-    ? "Click to select this player"
-    : "Click to select this opponent";
+    ? "Choose your player"
+    : "Choose your opponent";
 }
 
 function renderRosterGrid() {
   const grid = $("#rosterGrid");
+  const scroll = grid.scrollTop;
+  const focusedId = grid.contains(document.activeElement) ? document.activeElement.dataset.player : undefined;
   const youId = tbCharacterForSlot(0).id;
   const foeId = tbCharacterForSlot(1).id;
 
@@ -2621,15 +2762,23 @@ function renderRosterGrid() {
     const player = tbFindPlayer(cell.dataset.player);
     /* Hover reads the card, click signs it: browsing 48 faces should not cost a
        click each time. */
-    cell.addEventListener("pointerenter", () => {
+    cell.setAttribute("aria-label", player.name);
+    cell.querySelector("img")?.setAttribute("alt", "");
+    const preview = () => {
       setRosterFocus(player.id);
       renderRosterInfo(player);
       grid.querySelectorAll(".roster-cell").forEach((node) => {
-        node.classList.toggle("current", node.dataset.player === player.id);
+        const selected = node.dataset.player === player.id;
+        node.classList.toggle("current", selected);
+        node.setAttribute("aria-selected", String(selected));
       });
-    });
+    };
+    cell.addEventListener("pointerenter", preview);
+    cell.addEventListener("focus", preview);
     cell.addEventListener("click", () => pickRosterPlayer(player));
+    if (cell.dataset.player === focusedId) cell.focus({ preventScroll: true });
   });
+  grid.scrollTop = scroll;
 }
 
 function renderRosterInfo(player) {
@@ -2661,9 +2810,18 @@ function previewCelebration() {
 }
 
 function bindMenus() {
+  const briefing = $("#matchBriefing");
+  briefing.addEventListener("close", () => {
+    const setup = tbPendingMatch;
+    tbPendingMatch = undefined;
+    if (briefing.returnValue === "start" && setup) launchMatch(setup);
+  });
   const go = (name) => () => { playSfx("ui"); showScreen(name); };
   $("#quickPlayBtn").addEventListener("click", go("quickplay"));
   $("#localBtn").addEventListener("click", go("local"));
+  $("#campaignBtn").addEventListener("click", () => { tbSetTourView("map"); showScreen("campaign"); });
+  $("#venuesBtn").addEventListener("click", () => { tbSetTourView("venue"); showScreen("campaign"); });
+  $("#profileBtn").addEventListener("click", go("profile"));
   $("#tournamentBtn").addEventListener("click", () => {
     playSfx("ui");
     if (!state.tournament) newTournament();
@@ -2672,8 +2830,9 @@ function bindMenus() {
   });
   $("#playersBtn").addEventListener("click", () => {
     playSfx("ui");
-    renderRoster();
+    state.rosterReturn = "menu";
     showScreen("players");
+    renderRoster();
   });
   $("#practiceBtn").addEventListener("click", go("practice"));
   $("#customBtn").addEventListener("click", () => {
@@ -2684,10 +2843,11 @@ function bindMenus() {
   $("#officialBtn").addEventListener("click", () => { playSfx("ui"); startOfficial(); });
   $("#howToBtn").addEventListener("click", go("howto"));
   $("#optionsBtn").addEventListener("click", () => { playSfx("ui"); applyOptionsToUi(); showScreen("options"); });
-  $("#creditsBtn").addEventListener("click", () => { playSfx("ui"); buildCredits(); showScreen("credits"); });
+  $("#creditsBtn").addEventListener("click", () => { if (tbCareer.paper) showScreen("credits"); });
+  $("#summaryCreditsBtn").addEventListener("click", () => { if (tbCareer.paper) showScreen("credits"); });
 
   document.querySelectorAll(".feature-back").forEach((button) => {
-    button.addEventListener("click", () => { playSfx("back"); showScreen("menu"); });
+    button.addEventListener("click", () => { playSfx("back"); showScreen(state.screen === "players" ? state.rosterReturn || "menu" : ["stats", "standings", "clans"].includes(state.screen) ? state.clubReturn : "menu"); });
   });
 
   $("#quickStartBtn").addEventListener("click", () => { playSfx("ui"); startQuickPlay(); });
@@ -2741,10 +2901,16 @@ function bindMenus() {
     const match = state.match;
     if (!match) return;
     playSfx("ui");
+    if (match.drill?.done) { showScreen("practice"); return; }
     const setOver = $("#summaryNextBtn").dataset.setOver === "1";
     if (!setOver) {
       /* Official rules: the winner of a game serves the next one. */
       nextGame(match, match.lastWinner);
+      return;
+    }
+    if (match.setup.mode === "campaign") {
+      if (match.setup.stop <= tbCareer.cleared) tbTourIndex = Math.min(tbCareer.cleared, TB_TOUR.length - 1);
+      showScreen("campaign");
       return;
     }
     if (match.setup.mode === "tournament" && state.tournament) {
@@ -2771,8 +2937,12 @@ function boot() {
   buildDifficultyPicker();
   applyOptionsToUi();
   bindOptions();
+  tbBindPresentation();
   bindMenus();
   initRoster();
+  tbInitCareer();
+  tbInitProfileExtras();
+  tbInitCaptures();
   writeCustomForm(state.custom);
   buildCredits();
   $("#menuVenueName").textContent = getVenue(state.venueKey).name;
@@ -2887,10 +3057,19 @@ function initPlayerBar() {
   });
 
   $("#pbQueue").addEventListener("click", () => setQueueOpen($("#pbQueuePanel").hasAttribute("hidden")));
-  $("#pbQueueClose").addEventListener("click", () => setQueueOpen(false));
+  $("#pbQueueClose").addEventListener("click", () => { setQueueOpen(false); $("#pbQueue").focus(); });
+  for (const [id, filter] of [["#pbAllTracks", "all"], ["#pbFavourites", "liked"]]) {
+    $(id).addEventListener("click", () => { barState.filter = filter; renderQueue(TBMusic.status()); });
+  }
+  $("#pbQueueList").addEventListener("click", (event) => {
+    const play = event.target.closest("[data-track]");
+    const like = event.target.closest("[data-like]");
+    if (play) TBMusic.playLibraryTrack(Number(play.dataset.track));
+    if (like) TBMusic.toggleLike(Number(like.dataset.like));
+  });
   $("#pbCollapse").addEventListener("click", () => {
     document.body.classList.toggle("music-collapsed");
-    $("#pbCollapse").textContent = document.body.classList.contains("music-collapsed") ? "▴" : "▾";
+    updatePlayerBarToggle();
     resizeMatch();
   });
 
@@ -2965,30 +3144,25 @@ function renderPlayerBar(data) {
 }
 
 function renderQueue(data) {
-  $("#pbQueueContext").textContent = data.areaLabel;
-  $("#pbQueueAlbum").textContent = `${TB_MUSIC_ALBUM} · ${data.queue.length} tracks in this playlist`;
+  const favouriteOnly = barState.filter === "liked";
+  $("#pbAllTracks").setAttribute("aria-pressed", String(!favouriteOnly));
+  $("#pbFavourites").setAttribute("aria-pressed", String(favouriteOnly));
+  const tracks = data.library.filter((track) => !favouriteOnly || track.liked);
+  const signature = JSON.stringify([data.trackNumber, favouriteOnly, tracks.map(({ track, liked }) => [track, liked])]);
+  if (signature === barState.librarySignature) return;
+  barState.librarySignature = signature;
+  $("#pbQueueAlbum").textContent = TB_MUSIC_ALBUM + " · " + tracks.length + " tracks";
   const list = $("#pbQueueList");
-  list.innerHTML = data.queue.map((row) => `
-    <tr class="${row.current ? "current" : ""}" data-position="${row.position}">
-      <td class="pb-col-num">${row.current ? "▶" : row.track}</td>
-      <td><span class="pb-row-title"><b>${row.title}</b><small>${row.artist}${row.variant ? ` · ${row.variant}` : ""}</small></span></td>
-      <td class="pb-row-playlist">${tbMusicContext(row.area).label}</td>
-      <td class="pb-col-like"><button class="pb-row-like${row.liked ? " active" : ""}" data-like="${row.position}" type="button" aria-label="Favourite">♥</button></td>
-    </tr>`).join("");
-
-  list.querySelectorAll("tr").forEach((row) => {
-    row.addEventListener("click", (event) => {
-      if (event.target.closest("[data-like]")) return;
-      TBMusic.playTrack(Number(row.dataset.position));
-    });
-  });
-  list.querySelectorAll("[data-like]").forEach((button) => {
-    button.addEventListener("click", (event) => {
-      event.stopPropagation();
-      TBMusic.playTrack(Number(button.dataset.like));
-      TBMusic.toggleLike();
-    });
-  });
+  const focused = document.activeElement;
+  const focus = focused.dataset?.like ? "[data-like=\"" + focused.dataset.like + "\"]" : focused.dataset?.track ? "[data-track=\"" + focused.dataset.track + "\"]" : "";
+  list.innerHTML = tracks.map((row) =>
+    "<tr class=\"" + (row.track === data.trackNumber ? "current" : "") + "\">" +
+    "<td class=\"pb-col-num\">" + row.track + "</td>" +
+    "<td><button type=\"button\" class=\"pb-row-title\" data-track=\"" + row.track + "\"><b>" + row.title + "</b><small>" + row.artist + "</small></button></td>" +
+    "<td class=\"pb-row-playlist\">" + tbMusicContext(row.area).label + "</td>" +
+    "<td class=\"pb-col-like\"><button type=\"button\" class=\"pb-row-like " + (row.liked ? "active" : "") + "\" data-like=\"" + row.track + "\" aria-pressed=\"" + row.liked + "\" aria-label=\"Favourite " + row.title + "\">♥</button></td></tr>"
+  ).join("") || '<tr><td colspan="4">No favourites yet</td></tr>';
+  if (focus) (list.querySelector(focus) || $("#pbFavourites")).focus();
 }
 
 initPlayerBar();

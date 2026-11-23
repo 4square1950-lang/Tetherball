@@ -19,7 +19,6 @@
         <header class="brand-header">
           <div class="brand-ball"><span>TB</span></div>
           <div>
-            <p class="eyebrow">One pole · one rope · one winner</p>
             <h1>TETHERBALL</h1>
             <p class="brand-subtitle">Centre Pole</p>
           </div>
@@ -31,34 +30,22 @@
           <span class="menu-chip" id="menuOfficialChip" hidden><b>§</b><span>OFFICIAL RULES</span></span>
         </div>
 
-        <div class="menu-panel">
-          <p class="section-kicker">MAIN MENU</p>
-          <nav class="main-menu-stack" aria-label="Game options">
-            <button id="quickPlayBtn" class="menu-button primary"><span class="button-icon">▶</span><span>Quick Play</span></button>
-            <button id="localBtn" class="menu-button"><span class="button-icon">◉◉</span><span>Local Multiplayer</span></button>
-            <button id="tournamentBtn" class="menu-button"><span class="button-icon">★</span><span>Tournament</span></button>
-            <button id="playersBtn" class="menu-button"><span class="button-icon">☺</span><span>Meet the Players</span></button>
-            <button id="practiceBtn" class="menu-button"><span class="button-icon">◎</span><span>Practice</span></button>
-            <button id="customBtn" class="menu-button"><span class="button-icon">⚙</span><span>Custom Match</span></button>
-            <button id="officialBtn" class="menu-button"><span class="button-icon">§</span><span>Official Mode</span></button>
-            <button id="howToBtn" class="menu-button"><span class="button-icon">?</span><span>How to Play</span></button>
-            <button id="optionsBtn" class="menu-button"><span class="button-icon">≡</span><span>Options</span></button>
-            <button id="creditsBtn" class="menu-button"><span class="button-icon">♪</span><span>Credits</span></button>
-          </nav>
-        </div>
-
-        <footer class="screen-footer">
-          <span class="footer-rule"></span>
-          <span>Select an option</span>
-        </footer>
+        <nav class="menu-panel home-sections" aria-label="Game modes">
+          <div class="home-account"><button id="profileBtn" type="button">Profile</button><button id="optionsBtn" type="button">Settings</button></div>
+          <details name="main-nav" open><summary>Play</summary><div class="home-options"><button id="quickPlayBtn" type="button">Single player</button><button id="localBtn" type="button">Multiplayer</button><button id="customBtn" type="button">Custom Match</button></div></details>
+          <details name="main-nav"><summary>Campaign</summary><div class="home-options"><button id="campaignBtn" type="button">World map</button><button id="venuesBtn" type="button">Venue tours</button></div></details>
+          <details name="main-nav"><summary>Compete</summary><div class="home-options"><button id="statsBtn" type="button">Stats</button><button id="standingsBtn" type="button">Standings</button><button id="tournamentBtn" type="button">Tournaments</button><button id="officialBtn" type="button">Official Mode</button></div></details>
+          <details name="main-nav"><summary>Club</summary><div class="home-options"><button id="clansBtn" type="button">Clans</button><button id="playersBtn" type="button">Meet the Players</button></div></details>
+          <details name="main-nav"><summary>Help</summary><div class="home-options"><button id="practiceBtn" type="button">Training drills</button><button id="howToBtn" type="button">Rules & controls</button><button id="creditsBtn" type="button">Credits &amp; Credibility</button></div></details>
+        </nav>
       </section>
 
       <!-- ------------------------------------------------------ quick play -->
-      <section id="quickplay-screen" class="screen feature-screen" aria-label="Quick play">
+      <section id="quickplay-screen" class="screen feature-screen" aria-label="Single player">
         <div class="halftone top-stripe"></div>
         <header class="subscreen-header">
           <div class="brand-ball small"><span>TB</span></div>
-          <div><p class="eyebrow">One on one against the house</p><h2>QUICK PLAY</h2></div>
+          <div><p class="eyebrow">One on one against the house</p><h2>Single player</h2></div>
         </header>
         <div class="setup-grid">
           <section class="feature-card">
@@ -97,11 +84,11 @@
       </section>
 
       <!-- ------------------------------------------------- local multiplayer -->
-      <section id="local-screen" class="screen feature-screen" aria-label="Local multiplayer">
+      <section id="local-screen" class="screen feature-screen" aria-label="Multiplayer">
         <div class="halftone top-stripe"></div>
         <header class="subscreen-header">
           <div class="brand-ball small"><span>TB</span></div>
-          <div><p class="eyebrow">Two players, one keyboard</p><h2>LOCAL MULTIPLAYER</h2></div>
+          <div><p class="eyebrow">Two players, one keyboard</p><h2>Multiplayer</h2></div>
         </header>
         <div class="setup-grid">
           <section class="feature-card">
@@ -191,21 +178,22 @@
         <footer class="action-footer"><button class="back-button feature-back">◀ MAIN MENU</button><p>Lose once and the run is over.</p></footer>
       </section>
 
-      <!-- -------------------------------------------------------- practice -->
       <!-- ------------------------------------------------ meet the players -->
       <section id="players-screen" class="screen roster-screen" aria-label="Meet the players">
         <div class="halftone top-stripe"></div>
         <header class="roster-banner">
-          <div class="roster-cards" aria-hidden="true"><span></span><span></span><span></span></div>
           <h2>Meet the Players</h2>
         </header>
 
         <div class="roster-body">
           <section class="roster-info" aria-label="Player info">
-            <div class="roster-info-title">Player Info</div>
             <div class="roster-info-inner">
               <div class="roster-name-plate"><span id="rosterName">—</span></div>
-              <div class="roster-figure" id="rosterFigure"></div>
+              <div class="roster-figure" id="rosterFigure" aria-label="3D character preview"></div>
+              <div class="roster-view-controls" role="group" aria-label="Character view">
+                <button type="button" id="rosterFullView" aria-pressed="true">Full body</button>
+                <button type="button" id="rosterFaceView" aria-pressed="false">Face</button>
+              </div>
               <p class="roster-tagline" id="rosterTagline"></p>
               <dl class="roster-stats" id="rosterStats"></dl>
               <div class="roster-celebration">
@@ -217,7 +205,7 @@
           </section>
 
           <section class="roster-picker" aria-label="Roster">
-            <div class="roster-sort-title">Sort By</div>
+            <div class="roster-sort-title">Sort players</div>
             <div class="roster-sort-row">
               <button id="rosterSortPrev" class="roster-arrow" type="button" aria-label="Previous sort">◀</button>
               <div class="roster-sort-value" id="rosterSortValue">Alphabetical</div>
@@ -237,25 +225,26 @@
 
         <footer class="roster-footer">
           <button class="back-button feature-back">◀ BACK</button>
-          <span class="roster-hint" id="rosterHint">Click to select this player</span>
+          <span class="roster-hint" id="rosterHint" role="status"></span>
           <button id="rosterRandomBtn" class="accept-button" type="button">SURPRISE ME ✦</button>
         </footer>
       </section>
 
+      <!-- -------------------------------------------------------- practice -->
       <section id="practice-screen" class="screen feature-screen" aria-label="Practice">
         <div class="halftone top-stripe"></div>
         <header class="subscreen-header">
           <div class="brand-ball small"><span>TB</span></div>
-          <div><p class="eyebrow">No score, no whistle</p><h2>PRACTICE</h2></div>
+          <div><h2>Training drills</h2></div>
         </header>
         <div class="setup-grid">
           <section class="feature-card">
             <div class="panel-title">DRILL</div>
             <label>MODE
               <select id="practiceMode">
-                <option value="free">Free hitting — no opponent</option>
-                <option value="feed">Ball feeder — auto re-serve</option>
-                <option value="spar">Sparring partner — CPU returns, nothing counts</option>
+                <option value="free">Serve timing</option>
+                <option value="feed">Return practice</option>
+                <option value="spar">Win a rally</option>
               </select>
             </label>
             <label>PARTNER DIFFICULTY
@@ -269,18 +258,12 @@
             <div id="practiceVenuePicker" class="chip-row" role="radiogroup" aria-label="Venue"></div>
           </section>
           <section class="feature-card">
-            <div class="panel-title">WHAT PRACTICE CHANGES</div>
-            <ul class="plain-list">
-              <li>Wrap angle is live and the meter works, but nothing is won or lost.</li>
-              <li>Fouls are named on screen and never forfeit a game.</li>
-              <li>The ball re-serves itself the moment it goes dead.</li>
-              <li><kbd>F3</kbd> opens the physics readout, which is the fastest way to learn what a shot actually did.</li>
-            </ul>
+            <div class="panel-title">OBJECTIVE</div><h3 id="drillName"></h3><p id="drillDescription"></p><p id="drillBest" class="career-caption"></p>
           </section>
         </div>
         <footer class="action-footer">
           <button class="back-button feature-back">◀ MAIN MENU</button>
-          <button id="practiceStartBtn" class="accept-button">START PRACTICE ▶</button>
+          <button id="practiceStartBtn" class="accept-button">Start drill</button>
         </footer>
       </section>
 
@@ -425,58 +408,15 @@
       </section>
 
       <!-- --------------------------------------------------------- options -->
-      <section id="options-screen" class="screen feature-screen" aria-label="Options">
-        <div class="halftone top-stripe"></div>
-        <header class="subscreen-header">
-          <div class="brand-ball small"><span>TB</span></div>
-          <div><p class="eyebrow">Set it once</p><h2>OPTIONS</h2></div>
-        </header>
-        <div class="setup-grid">
-          <section class="feature-card">
-            <div class="panel-title">AUDIO</div>
-            <div class="setting-list">
-              <label class="setting">
-                <span class="setting-text"><b>Sound effects</b><small>Ball strikes, whistle, footsteps</small></span>
-                <input id="optionSfx" type="checkbox" checked />
-              </label>
-              <label class="setting">
-                <span class="setting-text"><b>Music</b><small>Menu and match soundtrack</small></span>
-                <input id="optionMusic" type="checkbox" checked />
-              </label>
-              <div class="setting setting-range">
-                <span class="setting-text"><b>Music volume</b><small>Soundtrack level</small></span>
-                <span class="setting-control">
-                  <input id="optionMusicVolume" type="range" min="0" max="100" step="1" value="70" aria-label="Music volume" />
-                  <output id="optionMusicVolumeValue">70%</output>
-                </span>
-              </div>
-            </div>
-          </section>
-
-          <section class="feature-card">
-            <div class="panel-title">GRAPHICS</div>
-            <div class="setting-list">
-              <label class="setting">
-                <span class="setting-text"><b>Shadows</b><small>Cast shadows from the sun and floodlights</small></span>
-                <input id="optionShadows" type="checkbox" checked />
-              </label>
-              <label class="setting">
-                <span class="setting-text"><b>Ball motion trail</b><small>Streak behind a fast-moving ball</small></span>
-                <input id="optionTrail" type="checkbox" checked />
-              </label>
-              <label class="setting">
-                <span class="setting-text"><b>Dust and light effects</b><small>Airborne dust, kicked up by hard hits</small></span>
-                <input id="optionDust" type="checkbox" checked />
-              </label>
-              <label class="setting">
-                <span class="setting-text"><b>Animated menu background</b><small>Live court behind the menus</small></span>
-                <input id="optionMenuScene" type="checkbox" checked />
-              </label>
-            </div>
-          </section>
-
-          <section class="feature-card">
-            <div class="panel-title">GAMEPLAY</div>
+      <section id="options-screen" class="screen settings-page" aria-label="Settings">
+        <header class="settings-header"><h2>⚙ Settings</h2><button class="back-button feature-back" type="button" aria-label="Close settings">×</button></header>
+        <nav class="settings-tabs" aria-label="Settings categories">
+          <button data-setting-tab="gameplay" aria-pressed="true" type="button">Gameplay</button>
+          <button data-setting-tab="visual" aria-pressed="false" type="button">Visual</button>
+          <button data-setting-tab="audio" aria-pressed="false" type="button">Audio</button>
+        </nav>
+        <div class="settings-layout"><div>
+          <section data-setting-panel="gameplay">
             <div class="setting-list">
               <div class="setting setting-select">
                 <span class="setting-text"><b>Default camera</b><small>Where a match starts; 1&ndash;6 switches in play</small></span>
@@ -501,56 +441,218 @@
             </div>
             <p class="card-note">Everything here is stored on this device only.</p>
           </section>
-        </div>
-        <footer class="action-footer"><button class="back-button feature-back">◀ MAIN MENU</button></footer>
+          <section data-setting-panel="visual" hidden>
+            <div class="setting-list">
+              <label class="setting">
+                <span class="setting-text"><b>Shadows</b><small>Cast shadows from the sun and floodlights</small></span>
+                <input id="optionShadows" type="checkbox" checked />
+              </label>
+              <label class="setting">
+                <span class="setting-text"><b>Ball motion trail</b><small>Streak behind a fast-moving ball</small></span>
+                <input id="optionTrail" type="checkbox" checked />
+              </label>
+              <label class="setting">
+                <span class="setting-text"><b>Dust and light effects</b><small>Airborne dust, kicked up by hard hits</small></span>
+                <input id="optionDust" type="checkbox" checked />
+              </label>
+              <label class="setting">
+                <span class="setting-text"><b>Animated menu background</b><small>Live court behind the menus</small></span>
+                <input id="optionMenuScene" type="checkbox" checked />
+              </label>
+            </div>
+          </section>
+          <section data-setting-panel="audio" hidden>
+            <div class="setting-list">
+              <label class="setting">
+                <span class="setting-text"><b>Sound effects</b><small>Ball strikes, whistle, footsteps</small></span>
+                <input id="optionSfx" type="checkbox" checked />
+              </label>
+              <label class="setting">
+                <span class="setting-text"><b>Music</b><small>Menu and match soundtrack</small></span>
+                <input id="optionMusic" type="checkbox" checked />
+              </label>
+              <div class="setting setting-range">
+                <span class="setting-text"><b>Music volume</b><small>Soundtrack level</small></span>
+                <span class="setting-control">
+                  <input id="optionMusicVolume" type="range" min="0" max="100" step="1" value="70" aria-label="Music volume" />
+                  <output id="optionMusicVolumeValue">70%</output>
+                </span>
+              </div>
+            </div>
+          </section>
+          <button id="optionRestore" class="back-button" type="button">↻ Restore defaults</button>
+        </div><aside class="settings-help"><h3 id="optionHelpTitle"></h3><p id="optionHelpText"></p></aside></div>
       </section>
 
-      <!-- --------------------------------------------------------- credits -->
-      <section id="credits-screen" class="screen feature-screen" aria-label="Credits">
+      <section id="campaign-screen" class="screen feature-screen career-screen" aria-label="Campaign">
         <div class="halftone top-stripe"></div>
-        <header class="subscreen-header">
-          <div class="brand-ball small"><span>TB</span></div>
-          <div><p class="eyebrow">Roll it</p><h2>CREDITS</h2></div>
+        <header class="career-header"><h2>World Tour</h2><span id="tourProgress"></span><button class="back-button feature-back" type="button">Main menu</button></header>
+        <div class="tour-layout">
+          <div class="tour-map-panel">
+            <div class="tour-tabs" role="group" aria-label="Campaign view"><button id="tourMapTab" type="button" aria-pressed="true">World map</button><button id="tourVenueTab" type="button" aria-pressed="false">Court preview</button></div>
+            <div id="tourGlobe" class="tour-globe" aria-label="3D globe of the Tetherball tour"></div>
+            <div class="tour-cities" id="tourCities" aria-label="Tour cities"></div>
+          </div>
+          <article class="feature-card tour-stop">
+            <p class="career-caption" id="tourState"></p><h3 id="tourCity"></h3><p class="tour-court" id="tourCourt"></p>
+            <dl><dt>Rival</dt><dd id="tourRival"></dd><dt>Format</dt><dd id="tourFormat"></dd></dl>
+            <p id="tourNote"></p><a id="tourSource" target="_blank" rel="noreferrer">Real-world inspiration ↗</a>
+            <button id="tourExplore" class="accept-button" type="button">Explore venue</button>
+            <div class="tour-actions"><button id="tourPrev" aria-label="Previous city" type="button">‹</button><button id="tourPlay" type="button">Play match</button><button id="tourNext" aria-label="Next city" type="button">›</button></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="explore-screen" class="screen" aria-label="Explore venue">
+        <div id="exploreCanvas" aria-label="Walkable 3D venue"></div>
+        <header class="explore-hud">
+          <button id="exploreBack" class="back-button" type="button">← World map</button>
+          <div><h2 id="exploreTitle"></h2><span id="exploreCity"></span></div>
+          <button id="explorePlay" class="accept-button" type="button">Play match</button>
         </header>
-        <div class="credits-shell"><div id="creditsRoll" class="credits-roll"></div></div>
-        <footer class="action-footer"><button class="back-button feature-back">◀ MAIN MENU</button></footer>
+        <div class="explore-guide"><strong id="exploreLocation"></strong><span id="exploreHint">WASD or arrows · drag to look · E at the court to play</span></div>
+        <div class="explore-touch" aria-label="Walk controls"><button data-walk="left" aria-label="Walk left">←</button><button data-walk="up" aria-label="Walk forward">↑</button><button data-walk="down" aria-label="Walk back">↓</button><button data-walk="right" aria-label="Walk right">→</button></div>
+      </section>
+
+      <section id="profile-screen" class="screen feature-screen career-screen" aria-label="Profile">
+        <div class="halftone top-stripe"></div>
+        <div class="profile-stack">
+          <nav class="profile-nav" aria-label="Profile navigation">
+            <button class="feature-back profile-nav-button" type="button" aria-label="Back">←</button>
+            <button id="profileClose" class="profile-nav-button" type="button" aria-label="Close profile">×</button>
+          </nav>
+          <article class="feature-card profile-cover">
+            <div class="profile-avatar-wrap"><span id="profileAvatar"></span><button id="profileEdit" class="profile-edit" type="button" aria-label="Edit profile">✎</button></div>
+            <div class="profile-id">
+              <p id="profileHandle"></p><h2 id="profileName"></h2>
+              <div class="profile-connections">
+                <button type="button" data-connection="friends" aria-expanded="false"><b id="profileFriendCount"></b> Friends</button>
+                <button type="button" data-connection="followers" aria-expanded="false"><b id="profileFollowerCount"></b> Followers</button>
+                <button type="button" data-connection="following" aria-expanded="false"><b id="profileFollowingCount"></b> Following</button>
+              </div>
+              <div id="profileDirectory" class="profile-directory" aria-label="Local roster connections" hidden></div>
+              <p id="profileBio"></p>
+              <a id="profileYouTube" href="#" target="_blank" rel="noreferrer" hidden>YouTube channel ↗</a>
+              <p class="career-caption"><span id="profileLevel"></span> · <button id="profileClanLink" type="button" class="profile-inline"><span id="profileClanLabel"></span></button></p>
+            </div>
+          </article>
+          <label class="profile-search"><span>Find players</span><input id="profileSearch" type="search" placeholder="Search the local roster" /></label>
+          <article class="feature-card profile-kit">
+            <div id="profileCharacter" aria-label="3D character preview"></div>
+            <div class="profile-kit-actions"><h3 id="profileCharacterName"></h3><button class="back-button" id="profilePlayers" type="button">Character studio</button></div>
+          </article>
+          <article class="feature-card profile-detail">
+            <nav class="tour-tabs" aria-label="Profile views"><button data-profile-view="stats" type="button">Stats</button><button data-profile-view="items" type="button">Items</button><button data-profile-view="campaign" type="button">Campaign</button><button data-profile-view="marketplace" type="button">Marketplace</button><button data-profile-view="recordings" type="button">Recordings</button></nav>
+            <div data-profile-panel="stats">
+              <p id="profileRecord"></p><h3>Trophy case</h3><div id="profileTrophies" class="profile-tiles"></div>
+              <button type="button" class="back-button" id="profileStatsLink">All stats</button>
+            </div>
+            <div data-profile-panel="items" hidden><h3>Equipment & collectibles</h3><div id="profileItems" class="profile-tiles"></div></div>
+            <div data-profile-panel="campaign" hidden><p id="profileTourRecord"></p><button class="accept-button" id="profileCampaign" type="button">Open World Tour</button></div>
+            <div data-profile-panel="marketplace" hidden><h3>Tour shop</h3><p><strong id="profileCoinCount"></strong> Tour coins · earned through set wins</p><div id="profileShop" class="profile-tiles"></div></div>
+            <div data-profile-panel="recordings" hidden><h3>Recordings and screenshots</h3>
+              <p id="profileMediaStatus">Use Screenshot or Record Clip in the pause menu.</p>
+              <div class="capture-filters"><input type="search" id="profileMediaFilter" aria-label="Filter recordings" placeholder="Filter recordings" /><select id="profileMediaType" aria-label="Media type"><option value="all">All captures</option><option value="image">Images</option><option value="video">Videos</option></select><select id="profileMediaOrder" aria-label="Sort captures"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></div>
+              <div id="profileMediaPreview"></div><div id="profileMediaList"></div>
+              <h3>Newspaper photos</h3><p id="profilePhotoEmpty">Finish a set to save photos here.</p><div id="profilePhotos" class="paper-gallery"></div></div>
+            <div class="profile-xp"><label for="profileLevelBar" id="profileXP"></label><progress id="profileLevelBar"></progress></div>
+          </article>
+        </div>
+        <dialog class="career-dialog" id="profileEditor"><form id="profileForm" autocomplete="off">
+          <h3>Edit profile</h3>
+          <fieldset><legend>Profile mascot</legend><label class="profile-mascot-default"><input type="radio" name="mascot" value="" /> Use character portrait</label><div id="profileMascots"></div></fieldset>
+          <label>Display name<input id="profileNameInput" maxlength="64" /></label>
+          <label>Username<input id="profileHandleInput" maxlength="64" pattern="[A-Za-z0-9_]+" /><small id="profileHandleLock"></small></label>
+          <label>Bio<textarea id="profileBioInput" maxlength="1000" rows="3"></textarea></label>
+          <label>YouTube channel<input id="profileYouTubeInput" type="url" placeholder="https://www.youtube.com/@channel" /></label>
+          <p id="profileEditStatus" role="status"></p>
+          <footer><button class="back-button" type="button" id="profileCancel">Cancel</button><button class="accept-button" type="submit">Save changes</button></footer>
+        </form></dialog>
+        <dialog class="career-dialog" id="profileCaptureRename"><form method="dialog"><h3>Rename capture</h3><label>Capture title<input name="title" maxlength="80" /></label><footer><button class="back-button" value="cancel">Cancel</button><button class="accept-button" value="save">Save</button></footer></form></dialog>
+        <dialog class="career-dialog" id="profileCaptureDelete"><form method="dialog"><h3>Delete this capture?</h3><footer><button class="back-button" value="cancel">Cancel</button><button class="accept-button" value="delete">Delete</button></footer></form></dialog>
+        <dialog class="career-dialog" id="profilePersonDialog"><form method="dialog"><h3 id="profilePersonName"></h3><div id="profilePersonPortrait"></div><p>Computer-controlled roster player</p><button class="back-button" value="close">Close</button></form></dialog>
+      </section>
+
+      <section id="stats-screen" class="screen feature-screen career-screen" aria-label="Stats">
+        <header class="career-header"><h2>Stats</h2><button class="back-button feature-back" type="button">Back</button></header><nav class="tour-tabs"><button aria-pressed="true" type="button">Stats</button><button data-league-screen="standings" type="button">Standings</button></nav>
+        <article class="feature-card stats-panel">
+          <dl id="statsGrid" class="profile-stats"></dl>
+          <p id="statsEmpty">Play a set to start your match history.</p>
+          <div id="statsTables" hidden>
+            <h3>Recent sets</h3><div class="stats-scroll"><table><thead><tr><th>Venue</th><th>Opponent</th><th>Result</th><th>Score</th><th>Hits</th></tr></thead><tbody id="statsSets"></tbody></table></div>
+            <h3>Venue records</h3><div class="stats-scroll"><table><thead><tr><th>Venue</th><th>Sets</th><th>Wins</th><th>Win rate</th></tr></thead><tbody id="statsVenues"></tbody></table></div>
+          </div>
+        </article>
+      </section>
+
+      <section id="standings-screen" class="screen feature-screen career-screen" aria-label="Standings">
+        <header class="career-header"><h2>Standings</h2><button class="back-button feature-back" type="button">Back</button></header>
+        <nav class="tour-tabs"><button data-league-screen="stats" type="button">Stats</button><button aria-pressed="true" type="button">Standings</button></nav>
+        <article class="feature-card stats-panel">
+          <p>Local ranked sets · 3 points per win · CPU ratings vary by difficulty.</p>
+          <div class="stats-scroll"><table><thead><tr><th>Rank</th><th>Player</th><th>Sets</th><th>Wins</th><th>Losses</th><th>Points</th><th>Elo</th></tr></thead><tbody id="standingRows"></tbody></table></div>
+        </article>
+      </section>
+
+      <section id="clans-screen" class="screen feature-screen career-screen" aria-label="Clans">
+        <header class="career-header"><h2>Clans</h2><button class="back-button feature-back" type="button">Back</button></header>
+        <p class="club-intro">Join a local clan. Your individual set wins count toward its record.</p>
+        <nav class="tour-tabs" aria-label="Clan views"><button id="clanBrowse" type="button">Find a clan</button><button id="clanMine" type="button">My clan</button></nav>
+        <div id="clanPicker" class="tour-tabs" aria-label="Choose clan"></div>
+        <p id="clanEmpty" hidden>Join a clan to see it here.</p>
+        <div id="clanDirectory">
+          <article class="feature-card clan-summary">
+            <span id="clanCrest" class="clan-crest"></span><div><p id="clanLine" class="career-caption"></p><h3 id="clanName"></h3><p id="clanTotals"></p></div>
+            <button id="clanAction" class="accept-button" type="button"></button>
+          </article>
+          <article class="feature-card stats-panel"><h3>Roster</h3><div class="stats-scroll"><table><thead><tr><th>Rank</th><th>Member</th><th>Role</th><th>Wins</th><th>Losses</th><th>Points</th></tr></thead><tbody id="clanRoster"></tbody></table></div></article>
+        </div>
+      </section>
+
+      <section id="credits-screen" class="screen feature-screen career-screen" aria-label="Credits &amp; Credibility">
+        <div class="halftone top-stripe"></div>
+        <header class="career-header"><h2>Credits &amp; Credibility</h2><button class="back-button feature-back" type="button">Main menu</button></header>
+        <div class="credits-spread">
+          <div id="creditsRoll" class="feature-card credits-list"></div>
+          <article class="tetherball-paper"><header><div class="paper-masthead">The Centre Pole</div><h3 id="paperHeadline"></h3><p id="paperSummary"></p></header><div id="paperGallery" class="paper-gallery"></div></article>
+        </div>
       </section>
 
       <!-- ------------------------------------------------------------ match -->
       <section id="game-screen" class="screen" aria-label="Tetherball match">
         <div id="renderer-container"></div>
 
-        <div class="scoreline" aria-label="Scoreline">
-          <div class="scoreline-side p1">
-            <small id="hudDirection1">CLOCKWISE ↻</small>
-            <b id="hudName1">PLAYER 1</b>
+        <div class="match-hud">
+          <div class="scoreline" aria-label="Scoreline">
+            <div class="scoreline-side p1">
+              <small id="hudDirection1">CLOCKWISE ↻</small>
+              <b id="hudName1">PLAYER 1</b>
+            </div>
+            <div class="scoreline-core">
+              <span id="hudGames1">0</span>
+              <em id="hudTarget">FIRST TO 4</em>
+              <span id="hudGames2">0</span>
+            </div>
+            <div class="scoreline-side p2">
+              <small id="hudDirection2">COUNTER-CLOCKWISE ↺</small>
+              <b id="hudName2">PLAYER 2</b>
+            </div>
           </div>
-          <div class="scoreline-core">
-            <span id="hudGames1">0</span>
-            <em id="hudTarget">FIRST TO 4</em>
-            <span id="hudGames2">0</span>
-          </div>
-          <div class="scoreline-side p2">
-            <small id="hudDirection2">COUNTER-CLOCKWISE ↺</small>
-            <b id="hudName2">PLAYER 2</b>
-          </div>
-        </div>
 
-        <div class="wrap-meter" aria-label="Rope wrap">
-          <span class="wrap-label p2">PLAYER 2</span>
-          <div class="wrap-track">
-            <i class="wrap-fill p2" id="wrapFill2"></i>
-            <i class="wrap-fill p1" id="wrapFill1"></i>
-            <span class="wrap-neutral">NEUTRAL</span>
-            <b class="wrap-marker" id="wrapMarker"></b>
-            <u class="wrap-arrows left">&lt;&lt;&lt;&lt;&lt;&lt;</u>
-            <u class="wrap-arrows right">&gt;&gt;&gt;&gt;&gt;&gt;</u>
+          <div class="wrap-meter" aria-label="Rope wrap">
+            <span class="wrap-label p2" aria-label="Counter-clockwise">↺</span>
+            <div class="wrap-track">
+              <i class="wrap-fill p2" id="wrapFill2"></i>
+              <i class="wrap-fill p1" id="wrapFill1"></i>
+              <span class="wrap-neutral">NEUTRAL</span>
+              <b class="wrap-marker" id="wrapMarker"></b>
+            </div>
+            <span class="wrap-label p1" aria-label="Clockwise">↻</span>
+            <small class="wrap-readout" id="wrapReadout">0.00 wraps · 6.83 to win</small>
           </div>
-          <span class="wrap-label p1">PLAYER 1</span>
-          <small class="wrap-readout" id="wrapReadout">0.00 wraps · 6.83 to win</small>
-        </div>
 
-        <div id="messageBanner" class="message-banner"><b id="messageText">SERVE</b><small id="messageSub"></small></div>
+          <div id="messageBanner" class="message-banner" role="status"><b id="messageText">SERVE</b><small id="messageSub"></small></div>
+        </div>
         <div id="foulBanner" class="foul-banner" hidden>
           <small>FOUL</small>
           <b id="foulName">FOUL_POLE_TOUCH</b>
@@ -582,6 +684,8 @@
           <div id="debugRows"></div>
         </aside>
 
+        <span id="recordingBadge" hidden>● REC</span><span id="captureLive" class="capture-live" role="status"></span>
+        <aside id="drillHud" class="drill-hud" hidden><strong id="drillProgress"></strong><span id="drillCue"></span><button id="drillExit" class="back-button" hidden>Finish drill</button></aside>
         <div id="pauseOverlay" class="overlay" hidden>
           <div class="overlay-shell">
             <header><small>PAUSED</small><h2>MATCH</h2></header>
@@ -590,9 +694,12 @@
               <button id="pauseCameraBtn" class="overlay-tile"><b>CAMERA<br /><em id="pauseCameraMode">BROADCAST</em></b><span>◉</span></button>
               <button id="pauseDebugBtn" class="overlay-tile"><b>PHYSICS READOUT</b><span>▥</span></button>
               <button id="pauseControlsBtn" class="overlay-tile"><b>CONTROLS</b><span>⌨</span></button>
+              <button id="captureScreenshot" class="overlay-tile" type="button"><b>Screenshot</b><span>▣</span></button>
+              <button id="captureRecord" class="overlay-tile" type="button"><b>Record clip</b><span>●</span></button>
               <button id="restartBtn" class="overlay-tile"><b>RESTART SET</b><span>↻</span></button>
               <button id="quitBtn" class="overlay-tile danger"><b>QUIT TO MENU</b><span>↪</span></button>
             </div>
+            <p id="captureStatus" class="capture-notice"></p>
             <div id="pauseDetail" class="overlay-detail" hidden></div>
             <footer><b>ESC</b> resume · <b>1–6</b> cameras · <b>F3</b> physics readout</footer>
           </div>
@@ -604,6 +711,7 @@
             <div id="summaryStats" class="summary-stats"></div>
             <div id="summaryBracket" class="summary-bracket" hidden></div>
             <footer class="summary-footer">
+              <button class="back-button" id="summaryCreditsBtn" type="button" hidden>Credits &amp; Credibility</button>
               <button id="summaryNextBtn" class="accept-button">NEXT GAME ▶</button>
               <button id="summaryQuitBtn" class="back-button">◀ MAIN MENU</button>
             </footer>
@@ -611,6 +719,28 @@
         </div>
       </section>
     </main>
+
+    <dialog id="matchBriefing" class="career-dialog match-briefing" aria-labelledby="briefingTitle">
+      <form method="dialog">
+        <header class="briefing-heading"><span class="briefing-ball" aria-hidden="true"></span><div><h2 id="briefingTitle">Before you play</h2><p id="briefingVenue"></p></div></header>
+        <p class="briefing-goal">Wind the rope fully around the pole in your direction. Stay in your half and hit the ball with your hand.</p>
+        <div class="briefing-table-wrap">
+          <table class="briefing-table">
+            <thead><tr><th scope="col">Action</th><th scope="col" data-briefing-slot="0">Player 1</th><th scope="col" data-briefing-slot="1">Player 2</th><th scope="col">Controller</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Circle the pole</th><td data-briefing-slot="0"><kbd>A</kbd> <kbd>D</kbd></td><td data-briefing-slot="1"><kbd>←</kbd> <kbd>→</kbd></td><td>Left stick ↔</td></tr>
+              <tr><th scope="row">Closer / farther</th><td data-briefing-slot="0"><kbd>S</kbd> <kbd>W</kbd></td><td data-briefing-slot="1"><kbd>↓</kbd> <kbd>↑</kbd></td><td>Left stick ↓ / ↑</td></tr>
+              <tr><th scope="row">Aim</th><td data-briefing-slot="0"><kbd>Q</kbd> <kbd>E</kbd></td><td data-briefing-slot="1"><kbd>,</kbd> <kbd>.</kbd></td><td>Right stick</td></tr>
+              <tr><th scope="row">Swing</th><td data-briefing-slot="0"><kbd>Space</kbd></td><td data-briefing-slot="1"><kbd>Enter</kbd></td><td>A / ×</td></tr>
+              <tr><th scope="row">Power / placement</th><td data-briefing-slot="0"><kbd>V</kbd> <kbd>C</kbd></td><td data-briefing-slot="1"><kbd>/</kbd> <kbd>'</kbd></td><td>X / B · □ / ○</td></tr>
+              <tr><th scope="row">Block</th><td data-briefing-slot="0"><kbd>B</kbd></td><td data-briefing-slot="1"><kbd>;</kbd></td><td>RB / R1</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="briefing-tip">Tap Swing for a quick hit. For more power, hold it briefly and release just before the ball reaches you. On serve, swing when you see <strong>TOSS</strong>.</p>
+        <footer><button type="submit" class="back-button" value="back">Back</button><button type="submit" class="accept-button" value="start" autofocus>Start match</button></footer>
+      </form>
+    </dialog>
 
     <!-- ------------------------------------------------- soundtrack player -->
     <footer id="playerBar" class="player-bar" aria-label="Soundtrack player">
@@ -620,16 +750,16 @@
           <b id="pbTitle">Loading…</b>
           <small id="pbArtist">Tetherball OST</small>
         </span>
-        <button id="pbLike" class="pb-icon pb-like" type="button" aria-label="Save to your favourites" aria-pressed="false">♥</button>
+        <button id="pbLike" title="Save or remove the current track from Favourites" class="pb-icon pb-like" type="button" aria-label="Save to your favourites" aria-pressed="false">♥</button>
       </div>
 
       <div class="pb-centre">
         <div class="pb-controls">
-          <button id="pbShuffle" class="pb-icon" type="button" aria-label="Enable shuffle" aria-pressed="false">⤨</button>
-          <button id="pbPrev" class="pb-icon" type="button" aria-label="Previous track">⏮</button>
-          <button id="pbPlay" class="pb-play" type="button" aria-label="Play">▶</button>
-          <button id="pbNext" class="pb-icon" type="button" aria-label="Next track">⏭</button>
-          <button id="pbRepeat" class="pb-icon" type="button" aria-label="Enable repeat" aria-pressed="false">⟳</button>
+          <button id="pbShuffle" title="Shuffle the tracks in the current playlist" class="pb-icon" type="button" aria-label="Enable shuffle" aria-pressed="false">⤨</button>
+          <button id="pbPrev" title="Restart this track or go to the previous track" class="pb-icon" type="button" aria-label="Previous track">⏮</button>
+          <button id="pbPlay" title="Play or pause the soundtrack" class="pb-play" type="button" aria-label="Play">▶</button>
+          <button id="pbNext" title="Skip to the next track" class="pb-icon" type="button" aria-label="Next track">⏭</button>
+          <button id="pbRepeat" title="Cycle repeat all, repeat one, and repeat off" class="pb-icon" type="button" aria-label="Enable repeat" aria-pressed="false">⟳</button>
         </div>
         <div class="pb-scrub">
           <span id="pbElapsed" class="pb-time">0:00</span>
@@ -640,20 +770,21 @@
 
       <div class="pb-right">
         <span id="pbContext" class="pb-context" aria-label="Current playlist">MAIN MENU</span>
-        <button id="pbQueue" class="pb-icon" type="button" aria-label="Show queue" aria-expanded="false">☰</button>
-        <button id="pbMute" class="pb-icon" type="button" aria-label="Mute">🔊</button>
+        <button id="pbQueue" title="Browse all tracks and your Favourites" class="pb-icon" type="button" aria-label="Soundtrack library" aria-controls="pbQueuePanel" aria-expanded="false">☰</button>
+        <button id="pbMute" title="Mute or restore soundtrack volume" class="pb-icon" type="button" aria-label="Mute">🔊</button>
         <input id="pbVolume" class="pb-volume" type="range" min="0" max="100" value="70" aria-label="Volume" />
-        <button id="pbCollapse" class="pb-icon" type="button" aria-label="Collapse the player">▾</button>
+        <button id="pbCollapse" title="Expand or collapse the player" class="pb-icon" type="button" aria-label="Collapse the player">▾</button>
       </div>
 
       <div id="pbQueuePanel" class="pb-queue" hidden>
         <header class="pb-queue-head">
           <div>
-            <p class="pb-queue-title">Up next • <span id="pbQueueContext">Main Menu</span></p>
+            <p class="pb-queue-title"><span id="pbQueueContext">Soundtrack</span></p>
             <p class="pb-queue-album" id="pbQueueAlbum"></p>
           </div>
-          <button id="pbQueueClose" type="button" aria-label="Close the queue">✕</button>
+          <button id="pbQueueClose" title="Close the soundtrack library" type="button" aria-label="Close the queue">✕</button>
         </header>
+        <div class="pb-library-tabs" aria-label="Soundtrack filters"><button id="pbAllTracks" title="Show the full soundtrack" type="button" aria-pressed="true">All tracks</button><button id="pbFavourites" title="Show only your saved tracks" type="button" aria-pressed="false">Favourites</button></div>
         <div class="pb-queue-scroll">
           <table class="pb-queue-table">
             <thead>
@@ -673,6 +804,12 @@
     <script src="court.js"></script>
     <script src="audio.js"></script>
     <script src="ai.js"></script>
+    <script src="world-land.js"></script>
+    <script src="explore.js"></script>
+    <script src="career.js"></script>
+    <script src="club.js"></script>
+    <script src="captures.js"></script>
+    <script src="presentation.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

@@ -256,6 +256,7 @@ function tbMusicContext(key) {
 }
 
 function tbTracksFor(area) {
+  if (area === "menu") return tbAlbumOrder();
   const source = TB_MUSIC_BORROWED[area] || area;
   return TB_MUSIC_LIBRARY.filter((track) => track.area === source);
 }
@@ -277,6 +278,9 @@ function tbTrackArt(title) {
 /* ------------------------------------------------------------------ engine */
 
 const TBMusic = (() => {
+  const favouriteKey = "tetherballSoundtrackFavourites";
+  let savedLikes = [];
+  try { const saved = JSON.parse(localStorage.getItem(favouriteKey) || "[]"); if (Array.isArray(saved)) savedLikes = saved; } catch {}
   const inner = {
     element: null,
     area: "menu",
@@ -287,7 +291,7 @@ const TBMusic = (() => {
     wanted: false,
     shuffled: true,
     repeat: "all",
-    liked: new Set(),
+    liked: new Set(savedLikes),
     listeners: new Set(),
     fade: null,
     failures: 0
@@ -460,6 +464,7 @@ const TBMusic = (() => {
       shuffled: inner.shuffled,
       repeat: inner.repeat,
       liked: track ? inner.liked.has(track.track) : false,
+      library: tbAlbumOrder().map((entry) => ({ ...entry, liked: inner.liked.has(entry.track) })),
       queue: inner.order.map((entry, position) => ({
         ...entry,
         position,
@@ -553,11 +558,25 @@ const TBMusic = (() => {
       inner.repeat = inner.repeat === "all" ? "one" : inner.repeat === "one" ? "off" : "all";
       announce();
     },
-    toggleLike() {
-      const track = current();
-      if (!track) return;
-      if (inner.liked.has(track.track)) inner.liked.delete(track.track);
-      else inner.liked.add(track.track);
+    playLibraryTrack(trackNumber) {
+      const selected = TB_MUSIC_LIBRARY.find(({ track }) => track === trackNumber);
+      if (!selected) return;
+      this.enable();
+      inner.unlocked = true;
+      inner.failures = 0;
+      if (inner.fade) { clearInterval(inner.fade); inner.fade = null; element().volume = inner.volume; }
+      const position = inner.order.findIndex(({ track }) => track === trackNumber);
+      if (position < 0) {
+        inner.index += 1;
+        inner.order.splice(inner.index, 0, selected);
+      } else inner.index = position;
+      load(selected, true);
+    },
+    toggleLike(trackNumber = current()?.track) {
+      if (!TB_MUSIC_LIBRARY.some(({ track }) => track === trackNumber)) return;
+      if (inner.liked.has(trackNumber)) inner.liked.delete(trackNumber);
+      else inner.liked.add(trackNumber);
+      try { localStorage.setItem(favouriteKey, JSON.stringify([...inner.liked])); } catch {}
       announce();
     },
     stop() {

@@ -324,6 +324,19 @@ function tbCourtTexture(venue, config) {
   });
 }
 
+function tbGroundGrain(repeats) {
+  return tbCanvasTexture("ground-grain:" + repeats, 128, 128, (context, width, height) => {
+    const random = tbRandom(729);
+    const image = context.createImageData(width, height);
+    for (let byte = 0; byte < image.data.length; byte += 4) {
+      const gray = 211 + Math.floor(random() * 44);
+      image.data[byte] = image.data[byte + 1] = image.data[byte + 2] = gray;
+      image.data[byte + 3] = 255;
+    }
+    context.putImageData(image, 0, 0);
+  }, { repeat: [repeats, repeats] });
+}
+
 /**
  * Build the court and everything standing around it. Returns the handles the
  * match loop needs: the pole group, the venue lights and the animated props.
@@ -335,6 +348,7 @@ function createCourt(scene, venue, config) {
     pole: null,
     lights: {},
     animated: [],
+    fences: [],
     dust: null
   };
   scene.add(environment.group);
@@ -342,7 +356,7 @@ function createCourt(scene, venue, config) {
   /* Ground plane, well past the court so the horizon is never visible. */
   const ground = new THREE.Mesh(
     tbGeometry("ground", () => new THREE.CircleGeometry(150, 48)),
-    tbStandard(venue.ground, { roughness: .98 })
+    tbMaterial("textured-ground:" + venue.key, () => new THREE.MeshStandardMaterial({ color: venue.ground, map: tbGroundGrain(56), roughness: .98 }))
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
@@ -350,8 +364,8 @@ function createCourt(scene, venue, config) {
 
   /* A ring of surrounding surface a shade darker, to frame the court. */
   const apron = new THREE.Mesh(
-    tbGeometry("apron", () => new THREE.RingGeometry(config.courtRadius, config.courtRadius + 7, 56)),
-    tbStandard(venue.groundAccent, { roughness: .96 })
+    tbGeometry("apron:" + config.courtRadius, () => new THREE.RingGeometry(config.courtRadius, config.courtRadius + 7, 56)),
+    tbMaterial("textured-apron:" + venue.key, () => new THREE.MeshStandardMaterial({ color: venue.groundAccent, map: tbGroundGrain(8), roughness: .96 }))
   );
   apron.rotation.x = -Math.PI / 2;
   apron.position.y = .004;
@@ -360,7 +374,7 @@ function createCourt(scene, venue, config) {
 
   /* The court itself: one textured disc carrying every marking. */
   const court = new THREE.Mesh(
-    tbGeometry("courtdisc", () => new THREE.CircleGeometry(config.courtRadius, 72)),
+    tbGeometry("courtdisc:" + config.courtRadius, () => new THREE.CircleGeometry(config.courtRadius, 72)),
     new THREE.MeshStandardMaterial({ map: tbCourtTexture(venue, config), roughness: .92, transparent: true })
   );
   court.rotation.x = -Math.PI / 2;
@@ -371,13 +385,14 @@ function createCourt(scene, venue, config) {
 
   /* A raised kerb so the boundary reads in three dimensions. */
   const kerb = new THREE.Mesh(
-    tbGeometry("kerb", () => new THREE.TorusGeometry(config.courtRadius + .06, .07, 8, 64)),
+    tbGeometry("kerb:" + config.courtRadius, () => new THREE.TorusGeometry(config.courtRadius + .06, .07, 8, 64)),
     tbStandard(venue.line, { roughness: .7 })
   );
   kerb.rotation.x = Math.PI / 2;
   kerb.position.y = .06;
   environment.group.add(kerb);
 
+  if (venue.tourCity) tbVenueSign(environment.group, venue, config.courtRadius);
   environment.pole = createPole(config);
   environment.group.add(environment.pole);
 
@@ -385,6 +400,22 @@ function createCourt(scene, venue, config) {
   venue.props.forEach((prop) => tbAddProp(environment, prop, config, venue));
   environment.dust = tbCreateDust(environment, venue);
   return environment;
+}
+
+function tbVenueSign(group, venue, radius) {
+  const depth = -(radius + 5.5);
+  const x = -radius * .62;
+  const post = tbStandard(0x3f454a, { roughness: .72 });
+  for (const offset of [-2.3, 2.3]) tbTube(group, .1, 4.4, post, [x + offset, 2.2, depth], [0,0,0], 12);
+  const texture = tbCanvasTexture("tour-sign:" + venue.tourCity, 512, 160, (context, w, h) => {
+    context.fillStyle = "#191f28"; context.fillRect(0, 0, w, h);
+    context.fillStyle = "#f4c759"; context.fillRect(14, 14, 6, 132);
+    context.font = "bold 45px system-ui"; context.fillText(venue.tourCity, 36, 77, w - 54);
+    context.fillStyle = "#f9f0df"; context.font = "bold 25px system-ui"; context.fillText(venue.name, 36, 118, w - 54);
+  });
+  const material = tbMaterial("tour-sign:" + venue.tourCity, () => new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }));
+  const geometry = tbGeometry("tour-sign", () => new THREE.PlaneGeometry(5, 1.56));
+  tbMesh(group, geometry, material, [x, 3.7, depth + .105], [1,1,1], [0,0,0], false);
 }
 
 function applyVenueLighting(scene, venue, environment) {
@@ -446,13 +477,16 @@ function tbAddProp(environment, prop, config, venue) {
       transparent: true, alphaTest: .22, side: THREE.DoubleSide
     });
     [-1, 1].forEach((side) => {
+      const panel = new THREE.Group();
+      group.add(panel);
+      environment.fences.push({ panel, z: side * (radius + 9), halfWidth: radius * 1.7, height: 8 });
       const fence = new THREE.Mesh(new THREE.PlaneGeometry(radius * 3.4, 8), meshMaterial);
       fence.position.set(0, 4, side * (radius + 9));
-      group.add(fence);
+      panel.add(fence);
       for (let index = -5; index <= 5; index += 1) {
-        tbTube(group, .1, 8, post, [index * (radius * 3.4 / 10), 4, side * (radius + 9)], [0, 0, 0], 10);
+        tbTube(panel, .1, 8, post, [index * (radius * 3.4 / 10), 4, side * (radius + 9)], [0, 0, 0], 10);
       }
-      tbTube(group, .1, radius * 3.4, post, [0, 8, side * (radius + 9)], [0, 0, Math.PI / 2], 10);
+      tbTube(panel, .1, radius * 3.4, post, [0, 8, side * (radius + 9)], [0, 0, Math.PI / 2], 10);
     });
   }
 
