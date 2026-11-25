@@ -6,6 +6,8 @@
     <title>Tetherball: Centre Pole</title>
     <link rel="icon" type="image/webp" href="assets/favicon/1.webp" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="sport-shell.css" />
+    <link rel="stylesheet" href="credits-roll.css" />
     <script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
   </head>
   <body>
@@ -35,7 +37,7 @@
           <details name="main-nav" open><summary>Play</summary><div class="home-options"><button id="quickPlayBtn" type="button">Single player</button><button id="localBtn" type="button">Multiplayer</button><button id="customBtn" type="button">Custom Match</button></div></details>
           <details name="main-nav"><summary>Campaign</summary><div class="home-options"><button id="campaignBtn" type="button">World map</button><button id="venuesBtn" type="button">Venue tours</button></div></details>
           <details name="main-nav"><summary>Compete</summary><div class="home-options"><button id="statsBtn" type="button">Stats</button><button id="standingsBtn" type="button">Standings</button><button id="tournamentBtn" type="button">Tournaments</button><button id="officialBtn" type="button">Official Mode</button></div></details>
-          <details name="main-nav"><summary>Club</summary><div class="home-options"><button id="clansBtn" type="button">Clans</button><button id="playersBtn" type="button">Meet the Players</button></div></details>
+          <details name="main-nav"><summary>Club</summary><div class="home-options"><button id="clansBtn" type="button">Clans</button><button id="playersBtn" type="button">Character Studio</button></div></details>
           <details name="main-nav"><summary>Help</summary><div class="home-options"><button id="practiceBtn" type="button">Training drills</button><button id="howToBtn" type="button">Rules & controls</button><button id="creditsBtn" type="button">Credits &amp; Credibility</button></div></details>
         </nav>
       </section>
@@ -179,21 +181,28 @@
       </section>
 
       <!-- ------------------------------------------------ meet the players -->
-      <section id="players-screen" class="screen roster-screen" aria-label="Meet the players">
-        <div class="halftone top-stripe"></div>
-        <header class="roster-banner">
-          <h2>Meet the Players</h2>
-        </header>
-
-        <div class="roster-body">
-          <section class="roster-info" aria-label="Player info">
-            <div class="roster-info-inner">
+      <section id="players-screen" class="screen roster-screen" aria-label="Character Studio">
+        <div class="sport-studio">
+          <section class="sport-stage" aria-label="Player preview">
+              <div class="roster-figure viewport" id="rosterFigure" aria-label="3D character preview"></div>
               <div class="roster-name-plate"><span id="rosterName">—</span></div>
-              <div class="roster-figure" id="rosterFigure" aria-label="3D character preview"></div>
+              <div class="sport-motion">
+                <select id="rosterAnimation" aria-label="Animation"><option value="ready">Ready</option><option value="serve">Serve</option><option value="return">Return</option><option value="celebration">Celebration</option></select>
+                <button id="rosterAutoplay" type="button" aria-pressed="true">Autoplay</button>
+                <button id="rosterRotate" type="button" aria-pressed="false">Auto rotate</button>
+              </div>
+          </section>
+          <section class="sport-editor-side" aria-label="Character options">
+            <header class="sport-studio-head"><h2>Character Studio</h2><button class="feature-back" type="button" aria-label="Close Character Studio">×</button></header>
+            <nav class="sport-tabs" aria-label="Character Studio sections"><button type="button" data-roster-tab="roster" aria-pressed="true">Roster</button><button type="button" data-roster-tab="player" aria-pressed="false">Player</button></nav>
+            <div class="sport-options">
+            <div data-roster-panel="player" hidden>
               <div class="roster-view-controls" role="group" aria-label="Character view">
                 <button type="button" id="rosterFullView" aria-pressed="true">Full body</button>
                 <button type="button" id="rosterFaceView" aria-pressed="false">Face</button>
               </div>
+              <label class="studio-shirt">Your shirt colour <input type="color" id="rosterShirt"></label>
+              <button type="button" id="rosterResetShirt">Reset shirt</button>
               <p class="roster-tagline" id="rosterTagline"></p>
               <dl class="roster-stats" id="rosterStats"></dl>
               <div class="roster-celebration">
@@ -202,11 +211,8 @@
                 <button id="rosterPreviewBtn" type="button" class="roster-preview-btn">PREVIEW ▶</button>
               </div>
             </div>
-          </section>
-
-          <section class="roster-picker" aria-label="Roster">
-            <div class="roster-sort-title">Sort players</div>
-            <div class="roster-sort-row">
+            <div class="roster-picker" data-roster-panel="roster" aria-label="Roster">
+            <div class="roster-sort-row" aria-label="Sort players">
               <button id="rosterSortPrev" class="roster-arrow" type="button" aria-label="Previous sort">◀</button>
               <div class="roster-sort-value" id="rosterSortValue">Alphabetical</div>
               <button id="rosterSortNext" class="roster-arrow" type="button" aria-label="Next sort">▶</button>
@@ -220,14 +226,10 @@
               </button>
             </div>
             <div class="roster-grid" id="rosterGrid" role="listbox" aria-label="Choose a player"></div>
+            </div></div>
+            <footer class="sport-footer"><span class="roster-hint" id="rosterHint" role="status"></span><button id="rosterRandomBtn" type="button">Randomize</button><button class="sport-save feature-back" type="button">Done</button></footer>
           </section>
         </div>
-
-        <footer class="roster-footer">
-          <button class="back-button feature-back">◀ BACK</button>
-          <span class="roster-hint" id="rosterHint" role="status"></span>
-          <button id="rosterRandomBtn" class="accept-button" type="button">SURPRISE ME ✦</button>
-        </footer>
       </section>
 
       <!-- -------------------------------------------------------- practice -->
@@ -408,14 +410,14 @@
       </section>
 
       <!-- --------------------------------------------------------- options -->
-      <section id="options-screen" class="screen settings-page" aria-label="Settings">
-        <header class="settings-header"><h2>⚙ Settings</h2><button class="back-button feature-back" type="button" aria-label="Close settings">×</button></header>
-        <nav class="settings-tabs" aria-label="Settings categories">
+      <section id="options-screen" class="screen settings-page sport-settings" aria-label="Settings">
+        <header class="settings-header sport-settings-head"><h2>Settings</h2><button class="back-button feature-back" type="button" aria-label="Close settings">×</button></header>
+        <nav class="settings-tabs sport-settings-tabs" aria-label="Settings categories">
           <button data-setting-tab="gameplay" aria-pressed="true" type="button">Gameplay</button>
-          <button data-setting-tab="visual" aria-pressed="false" type="button">Visual</button>
+          <button data-setting-tab="visual" aria-pressed="false" type="button">Camera &amp; display</button>
           <button data-setting-tab="audio" aria-pressed="false" type="button">Audio</button>
         </nav>
-        <div class="settings-layout"><div>
+        <div class="settings-layout sport-settings-grid"><div>
           <section data-setting-panel="gameplay">
             <div class="setting-list">
               <div class="setting setting-select">
@@ -481,7 +483,7 @@
             </div>
           </section>
           <button id="optionRestore" class="back-button" type="button">↻ Restore defaults</button>
-        </div><aside class="settings-help"><h3 id="optionHelpTitle"></h3><p id="optionHelpText"></p></aside></div>
+        </div><aside class="settings-help sport-settings-help"><h3 id="optionHelpTitle"></h3><p id="optionHelpText"></p></aside></div>
       </section>
 
       <section id="campaign-screen" class="screen feature-screen career-screen" aria-label="Campaign">
@@ -516,15 +518,15 @@
 
       <section id="profile-screen" class="screen feature-screen career-screen" aria-label="Profile">
         <div class="halftone top-stripe"></div>
-        <div class="profile-stack">
-          <nav class="profile-nav" aria-label="Profile navigation">
+        <div class="profile-stack sport-profile">
+          <nav class="profile-nav sport-nav" aria-label="Profile navigation">
             <button class="feature-back profile-nav-button" type="button" aria-label="Back">←</button>
             <button id="profileClose" class="profile-nav-button" type="button" aria-label="Close profile">×</button>
           </nav>
-          <article class="feature-card profile-cover">
-            <div class="profile-avatar-wrap"><span id="profileAvatar"></span><button id="profileEdit" class="profile-edit" type="button" aria-label="Edit profile">✎</button></div>
+          <article class="feature-card profile-cover sport-panel sport-cover">
+            <div class="profile-avatar-wrap sport-avatar"><span id="profileAvatar"></span><button id="profileEdit" class="profile-edit sport-pencil" type="button" aria-label="Edit profile">✎</button></div>
             <div class="profile-id">
-              <p id="profileHandle"></p><h2 id="profileName"></h2>
+              <h2 id="profileName"></h2><p id="profileHandle"></p>
               <div class="profile-connections">
                 <button type="button" data-connection="friends" aria-expanded="false"><b id="profileFriendCount"></b> Friends</button>
                 <button type="button" data-connection="followers" aria-expanded="false"><b id="profileFollowerCount"></b> Followers</button>
@@ -537,11 +539,11 @@
             </div>
           </article>
           <label class="profile-search"><span>Find players</span><input id="profileSearch" type="search" placeholder="Search the local roster" /></label>
-          <article class="feature-card profile-kit">
+          <article class="feature-card profile-kit sport-panel sport-preview">
             <div id="profileCharacter" aria-label="3D character preview"></div>
             <div class="profile-kit-actions"><h3 id="profileCharacterName"></h3><button class="back-button" id="profilePlayers" type="button">Character studio</button></div>
           </article>
-          <article class="feature-card profile-detail">
+          <article class="feature-card profile-detail sport-panel">
             <nav class="tour-tabs" aria-label="Profile views"><button data-profile-view="stats" type="button">Stats</button><button data-profile-view="items" type="button">Items</button><button data-profile-view="campaign" type="button">Campaign</button><button data-profile-view="marketplace" type="button">Marketplace</button><button data-profile-view="recordings" type="button">Recordings</button></nav>
             <div data-profile-panel="stats">
               <p id="profileRecord"></p><h3>Trophy case</h3><div id="profileTrophies" class="profile-tiles"></div>
@@ -555,18 +557,18 @@
               <div class="capture-filters"><input type="search" id="profileMediaFilter" aria-label="Filter recordings" placeholder="Filter recordings" /><select id="profileMediaType" aria-label="Media type"><option value="all">All captures</option><option value="image">Images</option><option value="video">Videos</option></select><select id="profileMediaOrder" aria-label="Sort captures"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></div>
               <div id="profileMediaPreview"></div><div id="profileMediaList"></div>
               <h3>Newspaper photos</h3><p id="profilePhotoEmpty">Finish a set to save photos here.</p><div id="profilePhotos" class="paper-gallery"></div></div>
-            <div class="profile-xp"><label for="profileLevelBar" id="profileXP"></label><progress id="profileLevelBar"></progress></div>
           </article>
+          <div class="profile-xp sport-panel sport-xp"><label for="profileLevelBar" id="profileXP"></label><progress id="profileLevelBar"></progress></div>
         </div>
-        <dialog class="career-dialog" id="profileEditor"><form id="profileForm" autocomplete="off">
-          <h3>Edit profile</h3>
-          <fieldset><legend>Profile mascot</legend><label class="profile-mascot-default"><input type="radio" name="mascot" value="" /> Use character portrait</label><div id="profileMascots"></div></fieldset>
-          <label>Display name<input id="profileNameInput" maxlength="64" /></label>
+        <dialog class="career-dialog sport-editor" id="profileEditor"><form id="profileForm" autocomplete="off">
+          <header><h3>Edit profile</h3><button class="sport-close" type="button" id="profileCancel" aria-label="Close editor">×</button></header>
+          <fieldset><legend>Profile mascot</legend><label class="profile-mascot-default"><input type="radio" name="mascot" value="" /> Use character portrait</label><div id="profileMascots" class="sport-mascots"></div></fieldset>
           <label>Username<input id="profileHandleInput" maxlength="64" pattern="[A-Za-z0-9_]+" /><small id="profileHandleLock"></small></label>
-          <label>Bio<textarea id="profileBioInput" maxlength="1000" rows="3"></textarea></label>
+          <label>Display name<input id="profileNameInput" maxlength="64" /></label>
+          <label>Bio<textarea id="profileBioInput" maxlength="1000" rows="4"></textarea></label>
           <label>YouTube channel<input id="profileYouTubeInput" type="url" placeholder="https://www.youtube.com/@channel" /></label>
           <p id="profileEditStatus" role="status"></p>
-          <footer><button class="back-button" type="button" id="profileCancel">Cancel</button><button class="accept-button" type="submit">Save changes</button></footer>
+          <button class="sport-save" type="submit">Save changes</button>
         </form></dialog>
         <dialog class="career-dialog" id="profileCaptureRename"><form method="dialog"><h3>Rename capture</h3><label>Capture title<input name="title" maxlength="80" /></label><footer><button class="back-button" value="cancel">Cancel</button><button class="accept-button" value="save">Save</button></footer></form></dialog>
         <dialog class="career-dialog" id="profileCaptureDelete"><form method="dialog"><h3>Delete this capture?</h3><footer><button class="back-button" value="cancel">Cancel</button><button class="accept-button" value="delete">Delete</button></footer></form></dialog>
@@ -612,10 +614,13 @@
       <section id="credits-screen" class="screen feature-screen career-screen" aria-label="Credits &amp; Credibility">
         <div class="halftone top-stripe"></div>
         <header class="career-header"><h2>Credits &amp; Credibility</h2><button class="back-button feature-back" type="button">Main menu</button></header>
-        <div class="credits-spread">
-          <div id="creditsRoll" class="feature-card credits-list"></div>
-          <article class="tetherball-paper"><header><div class="paper-masthead">The Centre Pole</div><h3 id="paperHeadline"></h3><p id="paperSummary"></p></header><div id="paperGallery" class="paper-gallery"></div></article>
-        </div>
+        <article class="tetherball-paper"><header><div class="paper-masthead">The Centre Pole</div><h3 id="paperHeadline"></h3><p id="paperSummary"></p></header></article>
+        <div id="tetherCreditsFilm" class="credits-film">
+            <div data-credits-roll tabindex="0" aria-label="Scrolling credits"></div>
+            <figure><img data-credits-image alt=""><figcaption data-credits-caption></figcaption>
+              <div class="credits-actions"><button type="button" data-credits-pause>Pause</button><button type="button" data-credits-next>Next still</button></div>
+            </figure>
+          </div>
       </section>
 
       <!-- ------------------------------------------------------------ match -->
@@ -806,6 +811,7 @@
     <script src="ai.js"></script>
     <script src="world-land.js"></script>
     <script src="explore.js"></script>
+    <script src="credits-roll.js"></script>
     <script src="career.js"></script>
     <script src="club.js"></script>
     <script src="captures.js"></script>

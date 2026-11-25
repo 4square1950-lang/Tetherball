@@ -1800,7 +1800,7 @@ body.music-collapsed #pbCollapse::before { content: '♫'; margin-right: 5px; }
 .career-header h2 { flex: 1 1 auto; font: 820 clamp(25px, 4.1vw, 51px)/1 var(--body-font); text-transform: none; letter-spacing: -.05em; text-shadow: none; }
 .career-header > span { color: #f4c759; font-size: 12px; }
 .career-header .back-button { flex: 0 0 auto; border-radius: 6px; padding: 8px 11px; }
-.tour-layout, .profile-layout, .credits-spread { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.55fr) minmax(250px, 1fr); align-items: start; }
+.tour-layout, .profile-layout { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.55fr) minmax(250px, 1fr); align-items: start; }
 .tour-map-panel { min-width: 0; padding: 8px; border-radius: 12px; border: 1px solid #ffffff26; background: #141b27; }
 .tour-globe { height: clamp(245px, 52vh, 580px); overflow: hidden; position: relative; display: grid; place-items: center; touch-action: none; cursor: grab; background: radial-gradient(ellipse, #2d4052, #111825 73%); border-radius: 8px; }
 .tour-globe:active { cursor: grabbing; }
@@ -1844,19 +1844,13 @@ body.music-collapsed #pbCollapse::before { content: '♫'; margin-right: 5px; }
 .career-dialog h3 { margin: 0; }
 .career-dialog input, .career-dialog textarea { background: #111722; color: #f7f1e2; border: 1px solid #ffffff30; border-radius: 5px; padding: 8px; font: inherit; }
 .career-dialog footer { display: flex; justify-content: space-between; gap: 6px; }
-.credits-spread { grid-template-columns: minmax(230px, .8fr) minmax(0, 1.2fr); }
-.credits-list { display: grid; gap: 6px; padding: 13px; }
-.credits-list .credit-line { margin: 0; border-bottom: 1px solid #ffffff1b; padding: 8px 4px; text-align: left; }
-.credits-list .credit-line small { color: #f4c759; }
 .tetherball-paper { color: #292318; background: #f0e2c4; padding: clamp(12px, 3vw, 32px); border-radius: 3px; box-shadow: 0 12px 28px #0004; }
 .paper-masthead { border-block: 2px solid #413528; padding: 6px 0; font: 850 clamp(20px, 4vw, 45px)/1 Georgia, serif; }
 .tetherball-paper h3 { margin: 10px 0 4px; font: 800 clamp(20px, 3vw, 39px)/1 Georgia, serif; overflow-wrap: anywhere; }
 .tetherball-paper p { margin: 3px 0 10px; font-size: 12px; }
-.paper-gallery { display: grid; grid-template-columns: 1.25fr 1fr; gap: 6px; }
-.paper-gallery img { width: 100%; aspect-ratio: 1.25; object-fit: cover; border: 1px solid #4c4029; filter: saturate(.64) sepia(.15); }
-.paper-gallery svg { width: 100%; height: 200px; }
+#tetherCreditsFilm { margin-top: 1rem; }
 @media (max-width: 700px) {
-  .tour-layout, .profile-layout, .credits-spread { grid-template-columns: 1fr; }
+  .tour-layout, .profile-layout { grid-template-columns: 1fr; }
   .career-header { gap: 6px; flex-wrap: wrap; }
   .career-header h2 { min-width: 40%; }
 }
@@ -1991,6 +1985,28 @@ body.music-collapsed .pb-right > #pbQueue, .player-bar .pb-right > #pbQueue { di
 .settings-help h3 { margin: 0 0 8px; font-size: 17px; }
 .settings-help p { margin: 0; color: #d1ccc4; font-size: 13px; line-height: 1.5; }
 #optionRestore { margin-top: 16px; }
+#players-screen{padding:0;overflow:auto}
+#players-screen::before,#players-screen::after{display:none}
+#players-screen .sport-studio{width:100%;min-height:100%;height:100%;grid-template-rows:minmax(0,1fr)}
+#players-screen .sport-editor-side{max-height:100%;min-height:0}
+#players-screen .sport-stage .roster-figure{position:absolute;inset:0;margin:0;cursor:grab;touch-action:none}
+#players-screen .roster-name-plate{position:absolute;top:.85rem;left:.85rem}
+#players-screen .roster-picker{padding:0;background:none;border:0;overflow:visible}
+#players-screen .roster-grid{max-height:none;grid-template-columns:repeat(auto-fill,minmax(7rem,1fr))}
+#players-screen .sport-options [data-roster-panel=player]{display:grid;align-content:start;gap:.85rem}
+#players-screen .studio-shirt{display:flex;align-items:center;justify-content:space-between;gap:.65rem}
+#profile-screen .sport-profile{width:min(calc(100% - 1rem),68rem)}
+#profile-screen .sport-cover{display:flex;flex-direction:row;align-items:flex-start}
+#profile-screen .sport-cover .profile-id{text-align:left}
+#profile-screen .sport-editor{background:#171e19}
+#profile-screen #profileMascots span{background:#25372f}
+#profile-screen #profileMascots input:checked+span{background:#665d35}
+#profile-screen #profileEditor .sport-close{max-width:2.35rem}
+#options-screen.sport-settings{padding:0;background:#0d0d0d}
+#options-screen .setting{padding:.65rem .55rem;background:transparent;border:0;border-bottom:1px solid #282828}
+#options-screen .setting:hover,#options-screen .setting:focus-within{background:#1a1a1a}
+#options-screen .setting-text small{display:none}
+@media(max-width:720px){#players-screen .sport-studio{height:auto;grid-template-rows:auto auto}#players-screen .sport-options{overflow:visible}}
 .drill-hud { position: absolute; z-index: 5; left: 12px; bottom: 90px; width: min(330px, calc(100% - 24px)); background: #111b28e8; border: 1px solid #f4c75988; border-radius: 8px; padding: 9px 12px; display: grid; gap: 4px; font-size: 12px; }
 .drill-hud strong { color: #f4c759; font-size: 14px; }
 .drill-hud .back-button { justify-self: start; }

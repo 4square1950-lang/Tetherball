@@ -286,17 +286,19 @@ function tbCapturePaper(match, winner) {
 function tbRenderCredits() {
   const paper = tbCareer.paper;
   if (!paper) return;
-  buildCredits();
   $("#paperHeadline").textContent = paper.champion ? paper.winner + " wins the tour" : paper.winner + " takes the set";
   $("#paperSummary").textContent = paper.court + " · " + paper.score;
-  const gallery = $("#paperGallery"); gallery.replaceChildren();
   let photos = tbLastPhotos;
-  if (!photos.length) { try { photos = JSON.parse(localStorage.getItem(TB_PAPER_IMAGE_KEY) || "[]"); } catch { photos = []; } }
-  for (const [i, src] of (Array.isArray(photos) ? photos : []).entries()) {
-    if (typeof src !== "string" || !src.startsWith("data:image/jpeg;base64,")) continue;
-    const image = new Image(); image.src = src; image.alt = i === 0 ? "The court after the winning set" : "Winner on the tetherball court"; gallery.append(image);
+  if (!photos.length) {
+    try { photos = JSON.parse(localStorage.getItem(TB_PAPER_IMAGE_KEY) || "[]"); } catch { photos = []; }
   }
-  if (!gallery.children.length) gallery.innerHTML = tbFigureSvg(tbFindPlayer(paper.character));
+  window.bindCreditsRoll($("#tetherCreditsFilm"), {
+    photos: (Array.isArray(photos) ? photos : []).filter((src) => typeof src === "string" && src.startsWith("data:image/jpeg;base64,"))
+      .map((src, index) => ({ src, caption: index ? "Winner on the court" : "The winning set" })),
+    actual: [["Design & code", CREDITS_AUTHOR], ["Rules reference", "Franklin Sports"],
+      ["Map outlines", "Natural Earth"], ["Music", "Tetherball: Official Game Soundtrack"],
+      ["3D renderer", "Three.js contributors"]],
+  });
 }
 
 function tbRenderProfile() {

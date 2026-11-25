@@ -167,11 +167,22 @@ function showScreen(name) {
   if (name === "standings") tbRenderStandings();
   if (name === "clans") tbRenderClans();
   if (name === "credits") tbRenderCredits();
+  else $("#tetherCreditsFilm").creditsCleanup?.();
   $("#creditsBtn").disabled = !tbCareer.paper;
   /* The roster viewer is a second WebGL context with its own loop: it runs only
      while its screen is up. */
-  if (name === "players") startRosterView();
-  else if (name === "profile") startRosterView($("#profileCharacter"), tbCharacterForSlot(0));
+  if (name === "players") {
+    rosterView.autoplay=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+    rosterView.rotate=false; rosterView.spin=0; rosterView.motionTime=0; rosterView.motion=null;
+    $("#rosterAnimation").selectedIndex=0;
+    $("#rosterAutoplay").setAttribute("aria-pressed",String(rosterView.autoplay));
+    $("#rosterRotate").setAttribute("aria-pressed","false");
+    startRosterView($("#rosterFigure"),tbStyledPlayer(tbFindPlayer(rosterState.focus)));
+  }
+  else if (name === "profile") {
+    rosterView.motion=null;rosterView.celebrating=false;
+    startRosterView($("#profileCharacter"),tbCharacterForSlot(0));
+  }
   else stopRosterView();
   /* The match loop picks its own area each frame; menus are always the menu list. */
   if (name !== "game") playMusic("menu");
@@ -2294,26 +2305,6 @@ function refreshCustomLabels() {
     `This hardware needs ${turns.toFixed(2)} full wraps to win a game — ${(config.ropeLength).toFixed(1)} ft of rope at ${(tbWrapRadius(config) * 12).toFixed(2)} in per radian.`;
 }
 
-/* ---------------------------------------------------------------- credits */
-
-function buildCredits() {
-  const lines = [
-    ["TETHERBALL", "Centre Pole"],
-    ["DESIGN & CODE", CREDITS_AUTHOR],
-    ["RULES", "Adapted from the published Franklin Sports tetherball rules"],
-    ["PHYSICS", "Inextensible rope constraint · real wrap-angle bookkeeping"],
-    ["ART & ANIMATION", "Playable models, kit design and in-game celebrations"],
-    ["MAP", "Made with Natural Earth"],
-    ["SOUNDTRACK", "Tetherball: Official Game Soundtrack"],
-    ["", "Porchlight Static · Rope Burn · Sundown Drive"],
-    ["SOUND EFFECTS", "Synthesised in the browser, no samples"],
-    ["ENGINE", "three.js r149"],
-    ["THANKS", "Every schoolyard that ever had a bent pole"]
-  ];
-  $("#creditsRoll").innerHTML = lines
-    .map(([title, body]) => `<div class="credit-line"><small>${title}</small><b>${body}</b></div>`).join("");
-}
-
 /* -------------------------------------------------------------------- boot */
 
 function applyOptionsToUi() {
@@ -2470,6 +2461,7 @@ function buildRosterPortraits() {
 const rosterView = {
   renderer: null, scene: null, camera: null, model: null, id: null, host: null, observer: null,
   frame: 0, spin: 0, zoom: 0, closeup: false, celebrating: false, failed: false,
+  autoplay:true, rotate:false, motionTime:0, motion:null, ball:null, strike:null,
   /* Where the camera is pointed, eased toward the torso while celebrating and
      back to standing chest height when idle. */
   focus: null, focusTarget: null
@@ -2499,6 +2491,10 @@ function initRosterView(host = $("#rosterFigure")) {
   renderer.domElement.classList.add("roster-canvas");
 
   const scene = new THREE.Scene();
+  rosterView.strike=new THREE.Vector3();
+  rosterView.ball=new THREE.Mesh(new THREE.SphereGeometry(.36,30,24),new THREE.MeshStandardMaterial({color:0xeeb42d,roughness:.67}));
+  rosterView.ball.visible=false;
+  scene.add(rosterView.ball);
   const key = tbPortraitLights(scene);
   key.castShadow = true;
   key.shadow.mapSize.set(512, 512);
@@ -2570,20 +2566,23 @@ function applyRosterFraming() {
   const zoom = rosterView.zoom;
   const focus = rosterView.focus;
   camera.fov = 34 + zoom * 8;
-  camera.position.set(focus.x, focus.y + .27, 9.4 + zoom * 1.1);
+  const distance=rosterView.host===$("#rosterFigure")?11:9.4;
+  camera.position.set(focus.x, focus.y + .27, distance + zoom * 1.1);
   camera.lookAt(focus.x, focus.y, 0);
   camera.updateProjectionMatrix();
 }
 
 function setRosterViewCharacter(player, host = $("#rosterFigure")) {
-  if (!initRosterView(host) || rosterView.id === player.id) return;
+  const outfit=player.id+":"+player.look.primary;
+  if (!initRosterView(host) || rosterView.id === outfit) return;
   if (rosterView.model) rosterView.scene.remove(rosterView.model);
   rosterView.model = tbCharacterModel(player);
   rosterView.model.traverse((node) => { if (node.isMesh) node.castShadow = true; });
   rosterView.scene.add(rosterView.model);
-  rosterView.id = player.id;
+  rosterView.id = outfit;
   rosterView.spin = -.35;
   rosterView.celebrating = false;
+  rosterView.motion=null;
 }
 
 function startRosterView(host = $("#rosterFigure"), player) {
@@ -2597,15 +2596,41 @@ function startRosterView(host = $("#rosterFigure"), player) {
     last = now;
     rosterView.frame = requestAnimationFrame(tick);
     if (!rosterView.model) return;
-    /* Turntable, held still while a celebration plays so the pose stays readable,
-       then eased back to the three-quarter view it started from. */
+    const studio=state.screen==="players";
+    const control=$("#rosterAnimation");
+    if(studio && rosterView.autoplay && rosterView.motionTime>4){
+      control.selectedIndex=(control.selectedIndex+1)%control.length;
+      rosterView.motion=null;
+    }
+    const motion=studio?control.value:"ready";
+    if(rosterView.motion!==motion){
+      rosterView.motion=motion;rosterView.motionTime=0;rosterView.celebrating=false;
+      tbClearCelebration(rosterView.model);
+      if(motion==="celebration")previewCelebration();
+    }
+    rosterView.motionTime+=delta;
+    if(studio && rosterView.rotate)rosterView.spin+=delta*.55;
+    const strike=motion==="serve"||motion==="return";
+    rosterView.ball.visible=strike;
     if (rosterView.celebrating) {
       if (!tbUpdateCelebration(rosterView.model, delta)) rosterView.celebrating = false;
     } else {
-      rosterView.spin += delta * .34;
       tbResetPose(rosterView.model, Math.min(1, delta * 6));
+      if(strike){
+        const phase=(rosterView.motionTime%2.1)/2.1;
+        const reach=Math.sin(Math.PI*Math.min(1,phase*1.6));
+        const side=motion==="serve"?"right":"left";
+        const sign=side==="right"?-1:1;
+        const sweep=sign*(1.25-1.65*reach);
+        rosterView.strike.set(sweep,3.35+reach*(motion==="serve"?1.0:.55),.82+.42*reach);
+        rosterView.model.localToWorld(rosterView.strike);
+        tbSolveArm(rosterView.model,side,rosterView.strike);
+        rosterView.ball.position.copy(rosterView.strike);
+        rosterView.ball.position.y+=.23+Math.max(0,phase-.54)*2.6;
+        rosterView.ball.position.z+=.2+Math.max(0,phase-.54)*3.2;
+      }
     }
-    rosterView.model.rotation.y = rosterView.celebrating ? -.12 : Math.sin(rosterView.spin) * (rosterView.closeup ? .13 : .37) - .13;
+    if(!rosterView.celebrating)rosterView.model.rotation.y=studio?rosterView.spin:-.13;
 
     /* Follow the torso through a celebration. The pose was applied after the last
        render, so the world matrices are a frame stale until this refreshes them. */
@@ -2641,7 +2666,13 @@ const rosterState = { sort: "alpha", slot: 0, focus: null };
 /** The character signed to a side, falling back to the roster's first entry. */
 function tbCharacterForSlot(index) {
   const id = index === 0 ? state.options.characterYou : state.options.characterFoe;
-  return tbFindPlayer(id);
+  const player=tbFindPlayer(id);
+  return index===0?tbStyledPlayer(player):player;
+}
+function tbStyledPlayer(player) {
+  const color=state.options.studioShirt;
+  return player.id===state.options.characterYou && /^#[0-9a-f]{6}$/i.test(color)
+    ? {...player,look:{...player.look,primary:Number.parseInt(color.slice(1),16)}} : player;
 }
 
 function tbSetCharacterForSlot(index, id) {
@@ -2651,6 +2682,21 @@ function tbSetCharacterForSlot(index, id) {
 }
 
 function initRoster() {
+  const animation=$("#rosterAnimation"),playback=$("#rosterAutoplay"),rotate=$("#rosterRotate");
+  const stage=$("#rosterFigure");
+  let dragging=null;
+  stage.onpointerdown=event=>{dragging=event.clientX;stage.setPointerCapture(event.pointerId);};
+  stage.onpointermove=event=>{if(dragging!==null){rosterView.spin+=(event.clientX-dragging)*.01;dragging=event.clientX;}};
+  stage.onlostpointercapture=()=>{dragging=null;};
+  animation.onchange=()=>{rosterView.autoplay=false;rosterView.motion=null;playback.setAttribute("aria-pressed","false");};
+  playback.onclick=()=>{rosterView.autoplay=!rosterView.autoplay;rosterView.motionTime=0;playback.setAttribute("aria-pressed",String(rosterView.autoplay));};
+  rotate.onclick=()=>{rosterView.rotate=!rosterView.rotate;rotate.setAttribute("aria-pressed",String(rosterView.rotate));};
+  $("#rosterShirt").oninput=event=>{state.options.studioShirt=event.target.value;saveOptions();renderRoster();};
+  $("#rosterResetShirt").onclick=()=>{delete state.options.studioShirt;saveOptions();renderRoster();};
+  document.querySelectorAll("[data-roster-tab]").forEach((button)=>button.onclick=()=>{
+    document.querySelectorAll("[data-roster-tab]").forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
+    document.querySelectorAll("[data-roster-panel]").forEach(item=>{item.hidden=item.dataset.rosterPanel!==button.dataset.rosterTab;});
+  });
   $("#rosterFullView").addEventListener("click", () => setRosterCloseup(false));
   $("#rosterFaceView").addEventListener("click", () => setRosterCloseup(true));
   $("#rosterSortPrev").addEventListener("click", () => cycleRosterSort(-1));
@@ -2717,7 +2763,8 @@ function pickRosterPlayer(player) {
 
 function renderRoster() {
   renderRosterGrid();
-  renderRosterInfo(tbFindPlayer(rosterState.focus));
+  renderRosterInfo(tbStyledPlayer(tbFindPlayer(rosterState.focus)));
+  $("#rosterShirt").value="#"+tbCharacterForSlot(0).look.primary.toString(16).padStart(6,"0");
 
   const sort = TB_ROSTER_SORTS.find((entry) => entry.key === rosterState.sort) || TB_ROSTER_SORTS[0];
   $("#rosterSortValue").textContent = sort.label;
@@ -2802,7 +2849,7 @@ function renderRosterInfo(player) {
 
 /** Play the focused character's real celebration on the figure in the panel. */
 function previewCelebration() {
-  const player = tbFindPlayer(rosterState.focus);
+  const player = tbStyledPlayer(tbFindPlayer(rosterState.focus));
   if (!initRosterView() || !rosterView.model) return;
   setRosterViewCharacter(player);
   tbStartCelebration(rosterView.model, player.celebration);
@@ -2944,7 +2991,6 @@ function boot() {
   tbInitProfileExtras();
   tbInitCaptures();
   writeCustomForm(state.custom);
-  buildCredits();
   $("#menuVenueName").textContent = getVenue(state.venueKey).name;
   $("#menuDifficultyName").textContent = TB_AI_PROFILES[state.difficulty].name;
   window.addEventListener("pointerdown", unlockAudio, { once: false });
