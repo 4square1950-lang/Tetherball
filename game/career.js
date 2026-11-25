@@ -111,6 +111,13 @@ function tbStartTourMatch() {
 
 let tbMap = null;
 let tbMapView = "map";
+let tbVenueAngle = 0;
+const tbVenueCameras = [
+  { orbit: .56, radius: 38, height: 21, x: 0, z: 0, targetHeight: 2.6 },
+  { orbit: .42, radius: 17, height: 3.5, x: 0, z: 0, targetHeight: 2.5 },
+  { orbit: Math.PI, radius: 26, height: 8, x: 0, z: -13, targetHeight: 3 },
+  { orbit: 1.78, radius: 30, height: 13, x: 8, z: 1, targetHeight: 2 }
+];
 function tbGlobePoint(lat, lon, radius) {
   const lambda = (lon + 180) * Math.PI / 180, phi = lat * Math.PI / 180;
   return new THREE.Vector3(-Math.cos(lambda) * Math.cos(phi), Math.sin(phi), Math.sin(lambda) * Math.cos(phi)).multiplyScalar(radius);
@@ -135,6 +142,7 @@ function tbBuildVenuePreview() {
 
 function tbSetTourView(view) {
   tbMapView = view;
+  $("#tbVenueAngles").hidden = view !== "venue";
   $("#tourMapTab").setAttribute("aria-pressed", String(view === "map"));
   $("#tourVenueTab").setAttribute("aria-pressed", String(view === "venue"));
   const host = $("#tourGlobe");
@@ -217,9 +225,11 @@ function tbOpenMap() {
       map.width = w; map.height = h; map.camera.aspect = w / h; map.camera.updateProjectionMatrix(); map.renderer.setSize(w, h, false);
     }
     if (map.view === "venue" && map.preview) {
-      const radius = Math.max(29, 30 / Math.max(.72, w / h));
-      map.camera.position.set(Math.sin(map.orbit) * radius, 15, Math.cos(map.orbit) * radius);
-      map.camera.lookAt(0, 3.1, 0);
+      const angle = tbVenueCameras[tbVenueAngle];
+      const radius = angle.radius * Math.max(1, .85 * h / w);
+      const orbit = map.orbit + angle.orbit;
+      map.camera.position.set(angle.x + Math.sin(orbit) * radius, angle.height, angle.z + Math.cos(orbit) * radius);
+      map.camera.lookAt(angle.x, angle.targetHeight, angle.z);
       updateFenceVisibility(map.camera, map.preview.environment, TB_PHYSICS_DEFAULTS.courtRadius);
       map.renderer.render(map.preview.scene, map.camera);
       return;
@@ -325,6 +335,15 @@ function tbInitCareer() {
   });
   $("#tourMapTab").addEventListener("click", () => tbSetTourView("map"));
   $("#tourVenueTab").addEventListener("click", () => tbSetTourView("venue"));
+  $("#tbVenueAngles").addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-angle]");
+    if (!button) return;
+    tbVenueAngle = Number(button.dataset.angle);
+    if (tbMap) tbMap.orbit = 0;
+    for (const angle of $("#tbVenueAngles").querySelectorAll("button")) {
+      angle.setAttribute("aria-pressed", String(angle === button));
+    }
+  });
   $("#tourPrev").addEventListener("click", () => tbSelectCity(tbTourIndex - 1));
   $("#tourNext").addEventListener("click", () => tbSelectCity(tbTourIndex + 1));
   $("#tourPlay").addEventListener("click", tbStartTourMatch);

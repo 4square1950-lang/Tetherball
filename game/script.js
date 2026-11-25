@@ -91,7 +91,7 @@ const state = {
 
 function defaultOptions() {
   return {
-    sfx: true, music: true, musicVolume: .7, shadows: true, trail: true,
+    sfx: true, effectsVolume: .9, renderQuality: 1, framing: 1, music: true, musicVolume: .7, shadows: true, trail: true,
     dust: true, menuScene: true, camera: "broadcast", aimAssist: true, debug: false,
     /* Roster picks live with the options so a chosen player survives a reload. */
     characterYou: "ada", characterFoe: "bo"
@@ -236,7 +236,7 @@ function startMenuScene() {
   const renderer = createRenderer(container);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(2.5, Math.min(window.devicePixelRatio || 1, 2) * state.options.renderQuality));
 
   const ball = createTetherBall(sim.config.ballRadius);
   scene.add(ball);
@@ -343,7 +343,7 @@ function stopMenuScene() {
 
 function createRenderer(container, alpha = true) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(2.5, Math.min(window.devicePixelRatio || 1, 2) * state.options.renderQuality));
   renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
   renderer.shadowMap.enabled = state.options.shadows !== false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -500,7 +500,8 @@ function launchMatch(setup) {
       skinIndex: look.skin,
       hairIndex: look.hair,
       hairStyle: look.style,
-      accessory: look.accessory
+      accessory: look.accessory,
+      referenceKit: look.referenceKit
     });
     runtime.model.position.copy(runtime.position);
     scene.add(runtime.model);
@@ -1709,7 +1710,7 @@ function applyCameraPreset(mode, immediate = false) {
   if (!match) return;
   match.cameraMode = mode;
   const preset = CAMERA_PRESETS[mode];
-  match.camera.fov = preset.fov;
+  match.camera.fov = preset.fov * state.options.framing;
   match.camera.updateProjectionMatrix();
   if (mode === "free") {
     match.freeDistance = match.cameraRadius;
@@ -2308,6 +2309,10 @@ function refreshCustomLabels() {
 /* -------------------------------------------------------------------- boot */
 
 function applyOptionsToUi() {
+  if (tbMasterGain) tbMasterGain.gain.value = state.options.effectsVolume;
+  $("#optionEffectsVolume").value = Math.round(state.options.effectsVolume * 100);
+  $("#optionRenderQuality").value = state.options.renderQuality;
+  $("#optionFraming").value = state.options.framing;
   $("#optionSfx").checked = state.options.sfx !== false;
   $("#optionMusic").checked = state.options.music !== false;
   $("#optionMusicVolume").value = Math.round((state.options.musicVolume ?? .7) * 100);
@@ -2322,6 +2327,17 @@ function applyOptionsToUi() {
 }
 
 function bindOptions() {
+  $("#optionEffectsVolume").addEventListener("input", (event) => {
+    state.options.effectsVolume = Number(event.target.value) / 100;
+    if (tbMasterGain) tbMasterGain.gain.value = state.options.effectsVolume;
+    saveOptions();
+  });
+  for (const [id, option] of [["optionRenderQuality", "renderQuality"], ["optionFraming", "framing"]]) {
+    $("#" + id).addEventListener("change", (event) => {
+      state.options[option] = Number(event.target.value);
+      saveOptions();
+    });
+  }
   const bindCheck = (selector, key) => {
     $(selector).addEventListener("change", (event) => {
       state.options[key] = event.target.checked;
@@ -2386,7 +2402,8 @@ function tbCharacterModel(player) {
     skinIndex: look.skin,
     hairIndex: look.hair,
     hairStyle: look.style,
-    accessory: look.accessory
+    accessory: look.accessory,
+    referenceKit: look.referenceKit
   });
 }
 
@@ -2481,7 +2498,7 @@ function initRosterView(host = $("#rosterFigure")) {
     return false;
   }
   const renderer = rosterView.renderer;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(2.5, Math.min(devicePixelRatio || 1, 2) * state.options.renderQuality));
   if ("outputColorSpace" in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
   else renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.shadowMap.enabled = true;
@@ -2495,6 +2512,19 @@ function initRosterView(host = $("#rosterFigure")) {
   rosterView.ball=new THREE.Mesh(new THREE.SphereGeometry(.36,30,24),new THREE.MeshStandardMaterial({color:0xeeb42d,roughness:.67}));
   rosterView.ball.visible=false;
   scene.add(rosterView.ball);
+  const poleTop = new THREE.Vector3(0, 7.5, -.9);
+  rosterView.pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(.095, .11, poleTop.y, 24),
+    new THREE.MeshStandardMaterial({ color: 0x8a919c, roughness: .55, metalness: .7 })
+  );
+  rosterView.pole.position.set(poleTop.x, poleTop.y / 2, poleTop.z);
+  const ropePoints = new Float32Array([poleTop.x, poleTop.y, poleTop.z, 0, 0, 0]);
+  const ropeGeometry = new THREE.BufferGeometry();
+  ropeGeometry.setAttribute("position", new THREE.BufferAttribute(ropePoints, 3));
+  rosterView.rope = new THREE.Line(ropeGeometry, new THREE.LineBasicMaterial({ color: 0xeae4d4 }));
+  rosterView.rope.frustumCulled = false;
+  rosterView.pole.visible = rosterView.rope.visible = false;
+  scene.add(rosterView.pole, rosterView.rope);
   const key = tbPortraitLights(scene);
   key.castShadow = true;
   key.shadow.mapSize.set(512, 512);
@@ -2611,11 +2641,24 @@ function startRosterView(host = $("#rosterFigure"), player) {
     rosterView.motionTime+=delta;
     if(studio && rosterView.rotate)rosterView.spin+=delta*.55;
     const strike=motion==="serve"||motion==="return";
-    rosterView.ball.visible=strike;
+    const holdBall = studio && rosterView.model.userData.referenceKit && motion === "ready";
+    rosterView.ball.visible = strike || holdBall;
+    rosterView.pole.visible = rosterView.rope.visible = holdBall;
+    if(!rosterView.celebrating)rosterView.model.rotation.y=studio?rosterView.spin:-.13;
     if (rosterView.celebrating) {
       if (!tbUpdateCelebration(rosterView.model, delta)) rosterView.celebrating = false;
     } else {
       tbResetPose(rosterView.model, Math.min(1, delta * 6));
+      if (holdBall) {
+        rosterView.strike.set(.99, 2.82, .46);
+        rosterView.model.localToWorld(rosterView.strike);
+        tbSolveArm(rosterView.model, "right", rosterView.strike);
+        rosterView.ball.position.set(1.15, 3.02, .59);
+        rosterView.model.localToWorld(rosterView.ball.position);
+        const positions = rosterView.rope.geometry.attributes.position;
+        positions.setXYZ(1, rosterView.ball.position.x, rosterView.ball.position.y + .34, rosterView.ball.position.z);
+        positions.needsUpdate = true;
+      }
       if(strike){
         const phase=(rosterView.motionTime%2.1)/2.1;
         const reach=Math.sin(Math.PI*Math.min(1,phase*1.6));
@@ -2630,8 +2673,6 @@ function startRosterView(host = $("#rosterFigure"), player) {
         rosterView.ball.position.z+=.2+Math.max(0,phase-.54)*3.2;
       }
     }
-    if(!rosterView.celebrating)rosterView.model.rotation.y=studio?rosterView.spin:-.13;
-
     /* Follow the torso through a celebration. The pose was applied after the last
        render, so the world matrices are a frame stale until this refreshes them. */
     if (rosterView.celebrating) {

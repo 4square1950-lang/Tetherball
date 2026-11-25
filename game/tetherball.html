@@ -32,13 +32,12 @@
           <span class="menu-chip" id="menuOfficialChip" hidden><b>§</b><span>OFFICIAL RULES</span></span>
         </div>
 
+        <div class="tb-home-account"><div class="home-account"><button id="profileBtn" type="button">Profile</button><button id="optionsBtn" type="button">Settings</button></div><details name="main-nav" class="tb-help"><summary>Help</summary><div class="home-options"><button id="practiceBtn" type="button">Training drills</button><button id="howToBtn" type="button">Rules & controls</button><button id="creditsBtn" type="button">Credits &amp; Credibility</button></div></details></div>
         <nav class="menu-panel home-sections" aria-label="Game modes">
-          <div class="home-account"><button id="profileBtn" type="button">Profile</button><button id="optionsBtn" type="button">Settings</button></div>
-          <details name="main-nav" open><summary>Play</summary><div class="home-options"><button id="quickPlayBtn" type="button">Single player</button><button id="localBtn" type="button">Multiplayer</button><button id="customBtn" type="button">Custom Match</button></div></details>
+          <details name="main-nav"><summary>Play</summary><div class="home-options"><button id="quickPlayBtn" type="button">Single player</button><button id="localBtn" type="button">Multiplayer</button><button id="customBtn" type="button">Custom Match</button></div></details>
           <details name="main-nav"><summary>Campaign</summary><div class="home-options"><button id="campaignBtn" type="button">World map</button><button id="venuesBtn" type="button">Venue tours</button></div></details>
           <details name="main-nav"><summary>Compete</summary><div class="home-options"><button id="statsBtn" type="button">Stats</button><button id="standingsBtn" type="button">Standings</button><button id="tournamentBtn" type="button">Tournaments</button><button id="officialBtn" type="button">Official Mode</button></div></details>
-          <details name="main-nav"><summary>Club</summary><div class="home-options"><button id="clansBtn" type="button">Clans</button><button id="playersBtn" type="button">Character Studio</button></div></details>
-          <details name="main-nav"><summary>Help</summary><div class="home-options"><button id="practiceBtn" type="button">Training drills</button><button id="howToBtn" type="button">Rules & controls</button><button id="creditsBtn" type="button">Credits &amp; Credibility</button></div></details>
+          <details name="main-nav"><summary>Club</summary><div class="home-options"><a class="clan-hub-link " data-clan-game="tetherball" href="http://localhost:4110/?game=tetherball" target="_blank" rel="noopener">Clans</a><button id="clansBtn" type="button">Local clubs</button><button id="playersBtn" type="button">Character Studio</button></div></details>
         </nav>
       </section>
 
@@ -446,6 +445,15 @@
           <section data-setting-panel="visual" hidden>
             <div class="setting-list">
               <label class="setting">
+                <span class="setting-text"><b>Render quality</b><small>Lower quality reduces GPU load</small></span>
+                <select id="optionRenderQuality"><option value="0.65">Performance</option><option value="1">Standard</option><option value="1.25">High</option></select>
+              </label>
+              <label class="setting">
+                <span class="setting-text"><b>Match framing</b><small>Adjust the width of the selected match camera</small></span>
+                <select id="optionFraming"><option value="0.88">Close</option><option value="1">Standard</option><option value="1.14">Wide</option></select>
+              </label>
+
+              <label class="setting">
                 <span class="setting-text"><b>Shadows</b><small>Cast shadows from the sun and floodlights</small></span>
                 <input id="optionShadows" type="checkbox" checked />
               </label>
@@ -470,6 +478,11 @@
                 <input id="optionSfx" type="checkbox" checked />
               </label>
               <label class="setting">
+                <span class="setting-text"><b>Effects volume</b><small>Ball strikes, footsteps and whistles</small></span>
+                <input id="optionEffectsVolume" type="range" min="0" max="100" step="5" value="90" aria-label="Effects volume" />
+              </label>
+
+              <label class="setting">
                 <span class="setting-text"><b>Music</b><small>Menu and match soundtrack</small></span>
                 <input id="optionMusic" type="checkbox" checked />
               </label>
@@ -491,7 +504,8 @@
         <header class="career-header"><h2>World Tour</h2><span id="tourProgress"></span><button class="back-button feature-back" type="button">Main menu</button></header>
         <div class="tour-layout">
           <div class="tour-map-panel">
-            <div class="tour-tabs" role="group" aria-label="Campaign view"><button id="tourMapTab" type="button" aria-pressed="true">World map</button><button id="tourVenueTab" type="button" aria-pressed="false">Court preview</button></div>
+            <div class="tour-tabs" role="group" aria-label="Campaign view"><button id="tourMapTab" type="button" aria-pressed="true">World map</button><button id="tourVenueTab" type="button" aria-pressed="false">Venue views</button></div>
+            <div id="tbVenueAngles" class="tour-tabs venue-angles" role="group" aria-label="Venue camera angle" hidden><button data-angle="0" aria-pressed="true">Overview</button><button data-angle="1" aria-pressed="false">Court level</button><button data-angle="2" aria-pressed="false">Entrance</button><button data-angle="3" aria-pressed="false">Grounds</button></div>
             <div id="tourGlobe" class="tour-globe" aria-label="3D globe of the Tetherball tour"></div>
             <div class="tour-cities" id="tourCities" aria-label="Tour cities"></div>
           </div>

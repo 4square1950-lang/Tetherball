@@ -2016,3 +2016,27 @@ body.music-collapsed .pb-right > #pbQueue, .player-bar .pb-right > #pbQueue { di
 .clan-summary p { margin: 0; }
 #clanPicker { flex-wrap: wrap; }
 @media(max-width:420px) { .clan-summary { grid-template-columns: auto 1fr; }.clan-summary button { grid-column: 1 / -1; } }
+
+/* Main menu follows the Four Square navigation layout and keeps the court in view. */
+#main-menu-screen.active { display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto auto;padding:clamp(12px,3vw,42px);gap:10px;overflow:hidden }
+#main-menu-screen .brand-header { grid-area:1/1;align-self:start;margin:0;gap:9px }
+#main-menu-screen .brand-ball { width:34px;height:34px;font-size:12px }
+#main-menu-screen h1 { font-size:clamp(17px,2.4vw,27px);letter-spacing:-.03em }
+#main-menu-screen .brand-subtitle { display:none }
+#main-menu-screen .menu-vignette { background:linear-gradient(0deg,#0b1213 0%,#0b121390 20%,transparent 51%,#0b121370 100%) }
+#main-menu-screen .menu-status-bar { grid-area:3/1/4/3;justify-content:center;align-self:end }
+#main-menu-screen .menu-panel { grid-area:4/1/5/3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-self:end;justify-self:center;max-width:880px;padding:0;background:transparent;border:0;box-shadow:none;backdrop-filter:none }
+#main-menu-screen details { position:relative;min-width:0;background:#202b29ee;color:#f7f4e7;border:1px solid #d9e4d543;border-radius:7px }
+#main-menu-screen summary { cursor:pointer;list-style:none;font-weight:750;padding:12px 9px }
+#main-menu-screen .menu-panel summary { min-height:54px;display:flex;align-items:center }
+#main-menu-screen .menu-panel details:first-child summary,#main-menu-screen details[open] summary { color:#161812;background:#f4d68b;border-radius:6px }
+#main-menu-screen .home-options { position:absolute;bottom:calc(100% + 7px);left:0;right:0;display:grid;grid-template-columns:1fr;max-height:50vh;overflow:auto;padding:5px;background:#121b1afa;border:1px solid #d9e4d543;border-radius:7px;z-index:3 }
+#main-menu-screen .tb-home-account { grid-area:1/2;display:flex;align-items:start;gap:5px;z-index:3 }
+#main-menu-screen .home-account { display:flex;margin:0 }
+#main-menu-screen .home-account button { min-height:40px;background:#202b29ee }
+#main-menu-screen .tb-help .home-options { bottom:auto;left:auto;top:calc(100% + 7px);min-width:154px }
+#main-menu-screen .home-options button,.clan-hub-link { text-align:left;color:#f7f4e7;font:650 13px var(--body-font);background:#22302c;border:1px solid #d9e4d543;border-radius:6px;padding:9px;text-decoration:none }
+.clan-hub-link:hover,.clan-hub-link:focus-visible { border-color:#f4d68b;color:#f4d68b }
+.venue-angles { margin-block:7px 0;flex-wrap:wrap }
+.venue-angles[hidden] { display:none }
+@media(max-width:540px){#main-menu-screen .menu-status-bar { display:none } #main-menu-screen .menu-panel summary { min-height:42px;padding:5px;font-size:12px } #main-menu-screen .brand-ball,#main-menu-screen .menu-panel summary::after { display:none } #main-menu-screen .home-options { min-width:max(100%,120px) } #main-menu-screen .menu-panel details:nth-child(n+3) .home-options { left:auto } }

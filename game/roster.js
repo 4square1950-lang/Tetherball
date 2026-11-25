@@ -57,7 +57,8 @@ function tbPlayer(id, name, tagline, look, stats, celebration) {
       primary: look.kit,
       secondary: look.trim ?? TB_KIT.cream,
       female: look.f === true,
-      accessory: look.acc ?? null
+      accessory: look.acc ?? null,
+      referenceKit: look.referenceKit === true
     },
     stats: { spike, serve, control, defense, quickness },
     celebration
@@ -65,7 +66,7 @@ function tbPlayer(id, name, tagline, look, stats, celebration) {
 }
 
 const TB_ROSTER = [
-  tbPlayer("ada", "Ada Nunez", "Serves flat and mean.", { s: 2, h: 1, st: "ponytail", kit: TB_KIT.red, f: true }, [7, 9, 6, 5, 6], "fistPump"),
+  tbPlayer("ada", "Ada Nunez", "Serves flat and mean.", { s: 4, h: 0, st: "ponytail", kit: 0x101e3e, trim: 0x101e3e, f: true, referenceKit: true }, [7, 9, 6, 5, 6], "fistPump"),
   tbPlayer("bo", "Bo Whitaker", "Never met a ball he wouldn't swing at.", { s: 0, h: 5, st: "short", kit: TB_KIT.blue, acc: "cap" }, [9, 5, 4, 4, 7], "airPunch"),
   tbPlayer("cass", "Cass Oyelaran", "Reads the wrap two laps ahead.", { s: 5, h: 0, st: "braids", kit: TB_KIT.yellow, trim: TB_KIT.ink, f: true }, [5, 6, 9, 8, 5], "slowClap"),
   tbPlayer("dev", "Devi Raman", "Short, quick, impossible to pass.", { s: 3, h: 0, st: "bun", kit: TB_KIT.green, f: true }, [4, 5, 7, 8, 10], "cartwheel"),

@@ -484,7 +484,7 @@ function tbShirtTexture(primary, secondary, number, label) {
 }
 
 /** One continuous skull, with features placed on its actual surface. */
-function tbBuildFace(head, { skin, hair, hairStyle, seed = 0, eyeTone = 0x4a3b2f }) {
+function tbBuildFace(head, { skin, hair, hairStyle, seed = 0, eyeTone = 0x4a3b2f, referenceKit = false }) {
   const random = tbRandom(seed + 3);
   const profile = Math.floor(random() * 5);
   const jaw = Math.floor(random() * 5);
@@ -515,6 +515,7 @@ function tbBuildFace(head, { skin, hair, hairStyle, seed = 0, eyeTone = 0x4a3b2f
     const eye = new THREE.Group();
     eye.position.set(x, eyeY, surface(x, eyeY) + .007);
     eye.rotation.y = side * .26;
+    if (referenceKit) eye.scale.set(1, .73, .66);
     head.add(eye);
     tbSphere(eye, .048, lip, [0, .004, 0], [1.08, .76, .48], 16, false);
     tbSphere(eye, .045, eyeWhite, [0, 0, .008], [1, .71, .52], 16, false);
@@ -544,18 +545,18 @@ function tbBuildFace(head, { skin, hair, hairStyle, seed = 0, eyeTone = 0x4a3b2f
   tbSphere(head, mouthWidth, lip, [0, mouthY - .007, mouthZ - .004], [1.08, .29, .21], 16, false);
   tbMesh(head, mouthShape, tbStandard(0x471f26, { roughness: .75 }),
     [0, mouthY, mouthZ + .011], [mouthWidth, .018 + random() * .014, 1], [0, 0, 0], false);
-  tbBuildHair(head, { hair, hairStyle, random, width });
+  tbBuildHair(head, { hair, hairStyle, random, width, referenceKit });
 }
 
 /**
  * Hair, styled. Each style starts from the same skull-hugging cap so the hairline
  * sits in the right place, then adds its own mass; the cap alone is "short".
  */
-function tbBuildHair(head, { hair, hairStyle, random, width }) {
+function tbBuildHair(head, { hair, hairStyle, random, width, referenceKit }) {
   const buzz = hairStyle === "buzz";
   const scaleX = width / .292;
-  const hairline = Math.PI * .428;
-  tbMesh(head, tbGeometry("haircap:" + buzz, () =>
+  const hairline = Math.PI * (referenceKit ? .39 : .428);
+  tbMesh(head, tbGeometry("haircap:" + buzz + ":" + referenceKit, () =>
     {
       const shape = new THREE.SphereGeometry(buzz ? .323 : .335, 32, 18, 0, Math.PI * 2, 0, hairline);
       const points = shape.attributes.position;
@@ -582,7 +583,13 @@ function tbBuildHair(head, { hair, hairStyle, random, width }) {
   if (hairStyle === "ponytail") {
     tbSphere(head, .11, hair, [0, .02, -.29], [1, 1, 1], 12);
     tbMesh(head, tbLathe("ponytail", tbTaperedCapsule(.5, .1, .05, 12), 12), hair,
-      [0, .04, -.33], [1, 1, 1], [-.5, 0, 0]);
+      [0, referenceKit ? .08 : .04, -.33], [1, referenceKit ? 1.5 : 1, 1], [-.42, 0, 0]);
+    if (referenceKit) {
+      for (const side of [-1, 1]) {
+        tbMesh(head, tbLathe("temple-lock", tbTaperedCapsule(.22, .039, .016, 11), 11),
+          hair, [side * width * .98, .105, -.03], [1, 1, 1], [.1, 0, side * .12]);
+      }
+    }
   }
   if (hairStyle === "bun") {
     tbSphere(head, .135, hair, [0, .215, -.2], [1, 1, 1], 14);
@@ -737,7 +744,8 @@ function createPlayer(options = {}) {
     skinIndex = null,
     hairIndex = null,
     hairStyle: hairStyleOption = null,
-    accessory = null
+    accessory = null,
+    referenceKit = false
   } = options;
 
   const random = tbRandom(seed + 11);
@@ -746,7 +754,7 @@ function createPlayer(options = {}) {
   const hairTone = pick(TB_HAIR_TONES, hairIndex);
   const hairStyle = hairStyleOption || TB_HAIR_STYLES[Math.floor(random() * TB_HAIR_STYLES.length)];
 
-  const shirt = tbMaterial(`shirtmat:${primary}:${secondary}:${number}:${label}`, () =>
+  const shirt = referenceKit ? tbStandard(primary, { roughness: .92 }) : tbMaterial(`shirtmat:${primary}:${secondary}:${number}:${label}`, () =>
     new THREE.MeshStandardMaterial({ map: tbShirtTexture(primary, secondary, number, label), roughness: .82 }));
   const shirtPlain = tbStandard(primary, { roughness: .8 });
   const accent = tbStandard(secondary, { roughness: .66 });
@@ -768,7 +776,7 @@ function createPlayer(options = {}) {
     });
     return new THREE.MeshStandardMaterial({ color: hairTone, map: fiber, roughness: .78 });
   });
-  const shorts = tbStandard(0x333c45, { roughness: .9 });
+  const shorts = tbStandard(referenceKit ? 0x85868a : 0x333c45, { roughness: .9 });
   const band = tbStandard(0xf6c516, { roughness: .7 });
 
   const group = new THREE.Group();
@@ -787,7 +795,7 @@ function createPlayer(options = {}) {
      realistically proportioned head is about twenty pixels tall and the character
      reads as a faceless stick; this is the same cheat every sports game makes.
      TB_BODY.height is documentation only, so nothing downstream depends on it. */
-  head.scale.setScalar(1.29);
+  head.scale.setScalar(referenceKit ? 1.14 : 1.29);
   torso.add(head);
 
   const shoulderY = TB_BODY.shoulderY - TB_BODY.torsoY;
@@ -820,8 +828,9 @@ function createPlayer(options = {}) {
    * so the shirt number stays where it has always been, on the back.
    */
   const chestWidth = female ? .94 : 1;
-  tbOval(tbMesh(torso, tbLathe(`chest:${female ? "f" : "m"}`, [
-    [.40 * chestWidth, .02], [.44 * chestWidth, .2], [.50 * chestWidth, .5],
+  tbOval(tbMesh(torso, tbLathe(`chest:${female ? "f" : "m"}:${referenceKit}`, [
+    [referenceKit ? .49 : .40 * chestWidth, referenceKit ? -.10 : .02],
+    [referenceKit ? .51 : .44 * chestWidth, .2], [.50 * chestWidth, .5],
     [.57 * chestWidth, .82], [.62 * chestWidth, 1.08], [.635 * chestWidth, 1.32],
     [.625 * chestWidth, 1.54], [.558 * chestWidth, 1.71], [.397 * chestWidth, 1.84],
     [.22, 1.9]
@@ -831,7 +840,7 @@ function createPlayer(options = {}) {
   /* Neck, tapering up into the jaw and set back under the skull. */
   tbOval(tbMesh(torso, tbLathe("neck", tbTaperedCapsule(.46, .16, .195, 14), 14), skin, [0, 2.055, -.03]), .92);
 
-  tbBuildFace(head, { skin, hair, hairStyle, seed, eyeTone: pick(TB_EYE_TONES, options.eyeIndex ?? null) });
+  tbBuildFace(head, { skin, hair, hairStyle, seed, eyeTone: pick(TB_EYE_TONES, options.eyeIndex ?? null), referenceKit });
   /*
    * Headgear, so a roster character still reads as itself on the court and not
    * just in its portrait. A hat replaces the sweatband rather than stacking on
@@ -882,7 +891,7 @@ function createPlayer(options = {}) {
     tbMesh(arm, tbLathe("sleeve", [
       [.205, -TB_BODY.armUpper * .46], [.2, -TB_BODY.armUpper * .3], [.21, -.06], [.208, .025], [.162, .095], [.073, .127], [0, .135]
     ], 16), shirtPlain);
-    tbMesh(arm, tbGeometry("sleevehem", () => new THREE.TorusGeometry(.2, .026, 8, 16)),
+    if (!referenceKit) tbMesh(arm, tbGeometry("sleevehem", () => new THREE.TorusGeometry(.2, .026, 8, 16)),
       accent, [0, -TB_BODY.armUpper * .46, 0], [1, 1, 1], [Math.PI / 2, 0, 0], false);
     /* Elbow: flattened across the joint so a bent arm creases instead of pinching. */
     tbSphere(arm, .128, skin, [0, -TB_BODY.armUpper, 0], [1, .95, 1.05], 12);
@@ -908,7 +917,7 @@ function createPlayer(options = {}) {
   tbOval(tbMesh(hips, tbLathe("hips", [
     [.36, -.28], [.44, -.18], [.5, -.02], [.52, .12], [.49, .23]
   ], 24), shorts), .84);
-  tbMesh(hips, tbGeometry("belt", () => new THREE.TorusGeometry(.49, .034, 8, 26)), accent,
+  if (!referenceKit) tbMesh(hips, tbGeometry("belt", () => new THREE.TorusGeometry(.49, .034, 8, 26)), accent,
     [0, .16, 0], [1.02, 1, .86], [Math.PI / 2, 0, 0], false);
 
   [-.28, .28].forEach((x, index) => {
@@ -919,11 +928,11 @@ function createPlayer(options = {}) {
     tbOval(tbMesh(leg, tbLathe("shortleg", [
       [.27, -.62], [.29, -.5], [.3, -.2], [.31, .04], [.29, .14]
     ], 18), shorts), .92);
-    tbMesh(leg, tbGeometry("shorthem", () => new THREE.TorusGeometry(.275, .028, 8, 18)), accent,
+    if (!referenceKit) tbMesh(leg, tbGeometry("shorthem", () => new THREE.TorusGeometry(.275, .028, 8, 18)), accent,
       [0, -.62, 0], [1.04, 1, .94], [Math.PI / 2, 0, 0], false);
     tbMesh(leg, tbLathe("thigh", tbTaperedCapsule(1.32, .245, .175, 16), 16), skin);
     /* Quadriceps swell on the front of the thigh. */
-    tbSphere(leg, .19, skin, [0, -.85, .05], [.9, 1.9, .85], 12, false);
+    if (!referenceKit) tbSphere(leg, .19, skin, [0, -.85, .05], [.9, 1.9, .85], 12, false);
 
     const shin = new THREE.Group();
     shin.position.y = -1.32;
@@ -937,15 +946,18 @@ function createPlayer(options = {}) {
     tbSphere(shin, .15, skin, [0, -.34, -.06], [.95, 1.9, .9], 12, false);
     tbSphere(shin, .115, skin, [0, -1.03, 0], [1, .95, 1], 12, false);
     /* Sock, cuffed at the top, over the bottom of the calf. */
-    tbMesh(shin, tbLathe("sock", [
+    tbMesh(shin, tbLathe(referenceKit ? "knee-sock" : "sock", referenceKit ? [
+      [.133, -1.07], [.14, -.94], [.154, -.69], [.183, -.35], [.192, -.16], [.178, -.08]
+    ] : [
       [.13, -1.07], [.15, -.98], [.155, -.82], [.17, -.72], [.155, -.68]
     ], 16), accent);
-    tbShoe(shin, [0, -1.07, 0], { upper: 0x1b2027, trim: index ? 0xd8352a : 0x2f7fd0, sole: 0xf1f4f6 });
+    tbShoe(shin, [0, -1.07, 0], referenceKit ? { upper: 0x777b86, trim: 0xa4a6ac, sole: 0xc7c5c6 } : { upper: 0x1b2027, trim: index ? 0xd8352a : 0x2f7fd0, sole: 0xf1f4f6 });
     leg.userData.shin = shin;
     if (index === 0) rig.legLeft = leg;
     else rig.legRight = leg;
   });
 
+  group.userData.referenceKit = referenceKit;
   group.userData.rig = rig;
   /*
    * Rest pose. The z rotations must swing each arm *away* from the body: a group

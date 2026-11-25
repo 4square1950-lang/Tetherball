@@ -39,7 +39,7 @@ function tbEnsureAudio() {
     tbCompressor.release.value = .2;
     tbCompressor.connect(tbAudioContext.destination);
     tbMasterGain = tbAudioContext.createGain();
-    tbMasterGain.gain.value = .9;
+    tbMasterGain.gain.value = tbAudioSettings().effectsVolume ?? .9;
     tbMasterGain.connect(tbCompressor);
     tbMusicGain = tbAudioContext.createGain();
     tbMusicGain.gain.value = .3;
