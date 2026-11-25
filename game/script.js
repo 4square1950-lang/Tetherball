@@ -2650,10 +2650,10 @@ function startRosterView(host = $("#rosterFigure"), player) {
     } else {
       tbResetPose(rosterView.model, Math.min(1, delta * 6));
       if (holdBall) {
-        rosterView.strike.set(.99, 2.82, .46);
+        rosterView.strike.set(1.2, 2.43, .28);
         rosterView.model.localToWorld(rosterView.strike);
         tbSolveArm(rosterView.model, "right", rosterView.strike);
-        rosterView.ball.position.set(1.15, 3.02, .59);
+        rosterView.ball.position.set(1.32, 2.7, .43);
         rosterView.model.localToWorld(rosterView.ball.position);
         const positions = rosterView.rope.geometry.attributes.position;
         positions.setXYZ(1, rosterView.ball.position.x, rosterView.ball.position.y + .34, rosterView.ball.position.z);

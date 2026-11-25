@@ -682,7 +682,7 @@ function tbBuildHand(parent, side, skin, band) {
   tbSphere(thumb, .052, skin, [0, -.17, 0], [1, 1, 1], 8);
 
   /* Wristband, which is also the visual cue for the legal striking surface. */
-  tbMesh(hand, tbGeometry("wristband2", () => new THREE.TorusGeometry(.135, .038, 8, 16)),
+  if (band) tbMesh(hand, tbGeometry("wristband2", () => new THREE.TorusGeometry(.135, .038, 8, 16)),
     band, [0, .12, 0], [1, 1, .92], [Math.PI / 2, 0, 0]);
 
   hand.userData.strikeSurface = true;
@@ -829,8 +829,8 @@ function createPlayer(options = {}) {
    */
   const chestWidth = female ? .94 : 1;
   tbOval(tbMesh(torso, tbLathe(`chest:${female ? "f" : "m"}:${referenceKit}`, [
-    [referenceKit ? .49 : .40 * chestWidth, referenceKit ? -.10 : .02],
-    [referenceKit ? .51 : .44 * chestWidth, .2], [.50 * chestWidth, .5],
+    [referenceKit ? .52 : .40 * chestWidth, referenceKit ? -.13 : .02],
+    [referenceKit ? .54 : .44 * chestWidth, .2], [.50 * chestWidth, .5],
     [.57 * chestWidth, .82], [.62 * chestWidth, 1.08], [.635 * chestWidth, 1.32],
     [.625 * chestWidth, 1.54], [.558 * chestWidth, 1.71], [.397 * chestWidth, 1.84],
     [.22, 1.9]
@@ -902,7 +902,8 @@ function createPlayer(options = {}) {
       [.132, -TB_BODY.armFore * .3], [.135, -.1], [.125, 0], [.11, .06]
     ], 14), skin);
 
-    const hand = tbBuildHand(fore, side, skin, band);
+    const hand = tbBuildHand(fore, side, skin, referenceKit ? null : band);
+    if (referenceKit) hand.scale.setScalar(.86);
     hand.position.set(0, -TB_BODY.armFore - .1, 0);
     if (side === "left") rig.handLeft = hand;
     else rig.handRight = hand;
@@ -914,7 +915,9 @@ function createPlayer(options = {}) {
    * thing on the body. Thighs taper into the knee and calves into the ankle, and
    * each leg keeps its `shin` child because the pose code rotates it by name.
    */
-  tbOval(tbMesh(hips, tbLathe("hips", [
+  tbOval(tbMesh(hips, tbLathe(referenceKit ? "athletic-shorts-waist" : "hips", referenceKit ? [
+    [.28, -.36], [.41, -.29], [.48, -.16], [.48, -.025], [.46, .10]
+  ] : [
     [.36, -.28], [.44, -.18], [.5, -.02], [.52, .12], [.49, .23]
   ], 24), shorts), .84);
   if (!referenceKit) tbMesh(hips, tbGeometry("belt", () => new THREE.TorusGeometry(.49, .034, 8, 26)), accent,
@@ -925,12 +928,16 @@ function createPlayer(options = {}) {
     leg.position.set(x, -.16, 0);
     hips.add(leg);
     /* Short leg over the top of the thigh, hemmed, then bare thigh below it. */
-    tbOval(tbMesh(leg, tbLathe("shortleg", [
+    tbOval(tbMesh(leg, tbLathe(referenceKit ? "athletic-shorts-leg" : "shortleg", referenceKit ? [
+      [.225, -.67], [.258, -.64], [.272, -.48], [.276, -.27], [.27, -.12], [.204, .05]
+    ] : [
       [.27, -.62], [.29, -.5], [.3, -.2], [.31, .04], [.29, .14]
     ], 18), shorts), .92);
     if (!referenceKit) tbMesh(leg, tbGeometry("shorthem", () => new THREE.TorusGeometry(.275, .028, 8, 18)), accent,
       [0, -.62, 0], [1.04, 1, .94], [Math.PI / 2, 0, 0], false);
-    tbMesh(leg, tbLathe("thigh", tbTaperedCapsule(1.32, .245, .175, 16), 16), skin);
+    tbMesh(leg, referenceKit ? tbLathe("athletic-thigh", [
+      [0, -1.41], [.14, -1.38], [.17, -1.27], [.184, -1.10], [.211, -.85], [.223, -.65], [.23, -.48]
+    ], 20) : tbLathe("thigh", tbTaperedCapsule(1.32, .245, .175, 16), 16), skin);
     /* Quadriceps swell on the front of the thigh. */
     if (!referenceKit) tbSphere(leg, .19, skin, [0, -.85, .05], [.9, 1.9, .85], 12, false);
 
@@ -938,7 +945,7 @@ function createPlayer(options = {}) {
     shin.position.y = -1.32;
     leg.add(shin);
     /* Knee cap, on the leg so it stays put when the shin swings. */
-    tbSphere(leg, .185, skin, [0, -1.3, .03], [1, .9, 1], 14);
+    if (!referenceKit) tbSphere(leg, .185, skin, [0, -1.3, .03], [1, .9, 1], 14);
     /* Calf: thick at the top, narrow at the ankle, with the bulge at the back. */
     tbMesh(shin, tbLathe("calf", [
       [.105, -1.06], [.115, -.92], [.135, -.62], [.165, -.3], [.18, -.12], [.175, 0]
