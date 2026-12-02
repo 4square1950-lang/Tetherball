@@ -2040,3 +2040,5 @@ body.music-collapsed .pb-right > #pbQueue, .player-bar .pb-right > #pbQueue { di
 .venue-angles { margin-block:7px 0;flex-wrap:wrap }
 .venue-angles[hidden] { display:none }
 @media(max-width:540px){#main-menu-screen .menu-status-bar { display:none } #main-menu-screen .menu-panel summary { min-height:42px;padding:5px;font-size:12px } #main-menu-screen .brand-ball,#main-menu-screen .menu-panel summary::after { display:none } #main-menu-screen .home-options { min-width:max(100%,120px) } #main-menu-screen .menu-panel details:nth-child(n+3) .home-options { left:auto } }
+
+#exploreMinimap{position:absolute;right:1rem;bottom:1rem;width:clamp(6rem,16vw,10rem);height:auto;border:1px solid #b6c7a7;border-radius:.55rem;background:#192a29;pointer-events:none}

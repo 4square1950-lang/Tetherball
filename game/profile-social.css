@@ -1,0 +1,10 @@
+.profile-social{padding:1rem;display:grid;gap:.8rem;min-width:0}
+.profile-social .sport-connections,.profile-social-search,.profile-social-list>div,.profile-social-dialog header{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
+.profile-social-search input,.profile-social-dialog input{min-width:0;flex:1 1 10rem}
+.profile-social-list{max-height:14rem;overflow:auto}
+.profile-social-list>div{padding:.4rem 0;border-top:1px solid #ffffff28}
+.profile-social-dialog{width:min(32rem,calc(100% - 2rem));max-height:80vh;overflow:auto}
+.profile-social-dialog header{justify-content:space-between}
+.profile-social-dialog form,.profile-social-dialog [role=log]{display:grid;gap:.5rem;margin-top:.8rem}
+.profile-social-dialog [role=log]{max-height:13rem;overflow:auto;overflow-wrap:anywhere}
+.profile-social-dialog > div > button{margin:.4rem .4rem .2rem 0}

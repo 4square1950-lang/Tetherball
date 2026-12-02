@@ -10,7 +10,7 @@ function tbWalkLayout(scene, stop, config = TB_PHYSICS_DEFAULTS, exploring = tru
   const props = venue.props.filter((item) => !["fence", "woodfence", "schoolwall", "house", "trees", "benches", "swings"].includes(item));
   const environment = createCourt(scene, { ...venue, props }, config);
   const group = environment.group;
-  const solids = [];
+  const solids = [], doors = [];
   const wallMeshes = [];
   const finishes = {
     brick: tbStandard(stop === 3 ? 0xb99c76 : stop === 8 ? 0x646e7a : 0x995e48),
@@ -36,6 +36,9 @@ function tbWalkLayout(scene, stop, config = TB_PHYSICS_DEFAULTS, exploring = tru
     tbMesh(group, tbGeometry("walk-sign", () => new THREE.PlaneGeometry(8, 1.67)), material, [x, y, z],
       side ? [.48, .42, 1] : undefined, [0, -side * Math.PI / 2, 0], false);
   };
+  const addDoor = (x,z,width,height,rotation=0,direction=1) => {
+    doors.push(SportVenueDoors.create(THREE,group,{x,z,width,height,rotation,direction}));
+  };
   const seats = [];
   const houses = school ? [-19, 19] : [];
   let teacher;
@@ -57,6 +60,7 @@ function tbWalkLayout(scene, stop, config = TB_PHYSICS_DEFAULTS, exploring = tru
     for (const x of [-5, 5]) plank(x, 69, 2.3, 7, finishes.paper);
     for (const [index, x] of houses.entries()) {
       const cladding = tbStandard(index ? 0x8d8a65 : 0x746b61);
+      addDoor(x,76,5.18,5.6,0,-1);
       plank(x, 74.55, 5.4, 2.9, finishes.path);
       plank(x, 82, 16, 12, finishes.wood);
       wall(x - 8, 82, .42, 12, cladding);
@@ -77,6 +81,7 @@ function tbWalkLayout(scene, stop, config = TB_PHYSICS_DEFAULTS, exploring = tru
     }
     wall(-30, 36, .6, 32); wall(30, 36, .6, 32);
     for (const z of [20, 52]) {
+      addDoor(0,z,6.92,5.58,0,z===20?-1:1);
       wall(-16.75, z, 26.5, .65); wall(16.75, z, 26.5, .65);
       box(0, z, 7, .68, 2.4, finishes.trim, { base: 5.6, solid: false, wall: true });
       for (const side of [-1, 1]) for (let pane = 0; pane < 4; pane += 1) {
@@ -92,6 +97,7 @@ function tbWalkLayout(scene, stop, config = TB_PHYSICS_DEFAULTS, exploring = tru
       for (const z of [30, 46]) {
         const roomName = z === 30 ? side < 0 ? "Classroom · Spin Lab" : "Classroom · Match Tactics" : side < 0 ? "Library" : "Equipment room";
         const doorZ = z === 30 ? 28 : 44;
+        addDoor(side * 5.4,doorZ,3.92,5.45,Math.PI/2,side);
         sign(roomName, side * 5.18, 7.12, doorZ, side);
         box(side * 5.4, doorZ, .38, 4, .65, finishes.trim, { base: 6.8, solid: false });
         if (z === 30) {
@@ -189,14 +195,14 @@ function tbWalkLayout(scene, stop, config = TB_PHYSICS_DEFAULTS, exploring = tru
     new THREE.Vector3(.6, 3.2, 1.17), ball.position
   ]);
   group.add(new THREE.Line(rope, material));
-  return { solids, seats, wallMeshes, houses, school, indoor, maxZ: school ? 93 : indoor ? 31 : 38 };
+  return { solids, doors, seats, wallMeshes, houses, school, indoor, maxZ: school ? 93 : indoor ? 31 : 38 };
 }
 
 function tbWalkBlocked(layout, x, z) {
   const boundsX = layout.indoor ? 35 : 39.3;
   const minZ = layout.indoor ? -31 : -37.3;
   if (Math.abs(x) > boundsX || z < minZ || z > layout.maxZ) return true;
-  return layout.solids.some((item) =>
+  return layout.doors.some(door => door.blocks(x,z,.58)) || layout.solids.some((item) =>
     Math.abs(item.x - x) < item.width / 2 + .58 && Math.abs(item.z - z) < item.depth / 2 + .58);
 }
 
@@ -234,7 +240,7 @@ function tbCampusActors(active, stop) {
     model.position.set(path[0][0], .045, path[0][1]);
     model.rotation.y = Math.atan2(path[1][0] - path[0][0], path[1][1] - path[0][1]);
     active.scene.add(model);
-    return { model, label, path, speed, pause: wait, node: 1, stride: 0 };
+    return { model, label, name: roster.name, path, speed, pause: wait, node: 1, stride: 0 };
   });
 }
 
@@ -314,9 +320,38 @@ function tbWalkOpen() {
     });
   }
   const signal = active.events.signal;
+  const map = $("#exploreMinimap"), paint = map.getContext("2d");
+  const cameraToggle = $("#exploreCamera");
+  cameraToggle.textContent = "First person";
+  cameraToggle.addEventListener("click",()=>{
+    active.firstPerson=!active.firstPerson;
+    cameraToggle.textContent=active.firstPerson?"Third person":"First person";
+  },{signal});
+  function drawMap(p){
+    const sx=x=>(x+40)*2, sz=z=>(z+38)*160/(layout.maxZ+38);
+    paint.fillStyle="#192a29";paint.fillRect(0,0,160,160);
+    paint.fillStyle="#647c71";
+    for(const solid of layout.solids) if(solid.width>5||solid.depth>5)
+      paint.fillRect(sx(solid.x-solid.width/2),sz(solid.z-solid.depth/2),solid.width*2,solid.depth*160/(layout.maxZ+38));
+    paint.strokeStyle="#ddc784";paint.beginPath();paint.arc(sx(0),sz(0),14,0,Math.PI*2);paint.stroke();
+    paint.fillStyle="#e9d69b";
+    for(const actor of active.actors) paint.fillRect(sx(actor.model.position.x)-1,sz(actor.model.position.z)-1,3,3);
+    paint.fillStyle="#77e5ec";paint.beginPath();paint.arc(sx(p.x),sz(p.z),4,0,Math.PI*2);paint.fill();
+  }
+  function talkTo(actor){
+    const dialog=$("#exploreTalk"), line=actor.label==="School commute"?"Class is down the hall. The court is behind the school.":"The next match starts at the court. See you there!";
+    $("#exploreTalkName").textContent=actor.name;
+    $("#exploreTalkLine").textContent=line;
+    active.keys.clear();
+    dialog.showModal();
+  }
   const mapKey = { KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right" };
   window.addEventListener("keydown", (event) => {
-    if ($("#matchBriefing").open) { active.keys.clear(); return; }
+    if ($("#matchBriefing").open || $("#exploreTalk").open) { active.keys.clear(); return; }
+    if(event.code==="KeyE"&&!event.repeat){
+      const near=active.actors.filter(actor=>actor.model.position.distanceTo(player.position)<4).sort((a,b)=>a.model.position.distanceTo(player.position)-b.model.position.distanceTo(player.position))[0];
+      if(near){talkTo(near);return;}
+    }
     if (event.code === "KeyE" && !event.repeat && Math.hypot(player.position.x, player.position.z) < 12) {
       if (!$("#explorePlay").disabled) tbStartTourMatch();
       return;
@@ -370,6 +405,7 @@ function tbWalkOpen() {
     const dx = (side * cos + forward * sin) * distance;
     const dz = (forward * cos - side * sin) * distance;
     const p = player.position;
+    for(const door of layout.doors)door.update([p,...active.actors.map(actor=>actor.model.position)],dt);
     const oldX = p.x, oldZ = p.z;
     const blocked = (x, z) => tbWalkBlocked(layout, x, z) ||
       active.actors.some(({ model }) => Math.hypot(model.position.x - x, model.position.z - z) < 1.25);
@@ -398,7 +434,15 @@ function tbWalkOpen() {
       ? Math.abs(p.x) < 5.4 ? "School corridor" : p.z < 36 ? "Classroom" : p.x < 0 ? "Library" : "Equipment room"
       : Math.hypot(p.x, p.z) < 12 ? "Match court" : layout.school ? inHouse ? "Neighborhood home" : p.z > 64 ? "Neighborhood" : p.z > 52 ? "School entrance" : "Backyard" : "Practice grounds";
     if (active.area !== area) { active.area = area; $("#exploreLocation").textContent = area; }
+    drawMap(p);
     sight.set(p.x, 3.45, p.z);
+    if(active.firstPerson){
+      player.visible=false;
+      camera.position.copy(sight);
+      camera.lookAt(p.x-sin*9,sight.y,p.z-cos*9);
+      if(camera.fov!==69){camera.fov=69;camera.updateProjectionMatrix();}
+      renderer.render(scene,camera);return;
+    }
     offset.set(sin * 11, 4.3, cos * 11);
     let clearance = cameraClearance(offset);
     if (clearance < 6.5) {

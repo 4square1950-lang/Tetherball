@@ -524,8 +524,13 @@
         <header class="explore-hud">
           <button id="exploreBack" class="back-button" type="button">← World map</button>
           <div><h2 id="exploreTitle"></h2><span id="exploreCity"></span></div>
-          <button id="explorePlay" class="accept-button" type="button">Play match</button>
+          <div><button id="exploreCamera" class="back-button" type="button">First person</button>
+          <button id="explorePlay" class="accept-button" type="button">Play match</button></div>
         </header>
+        <canvas id="exploreMinimap" width="160" height="160" aria-label="Venue minimap"></canvas>
+        <dialog id="exploreTalk" class="career-dialog"><form method="dialog">
+          <h3 id="exploreTalkName"></h3><p id="exploreTalkLine"></p><button>Close</button>
+        </form></dialog>
         <div class="explore-guide"><strong id="exploreLocation"></strong><span id="exploreHint">WASD or arrows · drag to look · E at the court to play</span></div>
         <div class="explore-touch" aria-label="Walk controls"><button data-walk="left" aria-label="Walk left">←</button><button data-walk="up" aria-label="Walk forward">↑</button><button data-walk="down" aria-label="Walk back">↓</button><button data-walk="right" aria-label="Walk right">→</button></div>
       </section>
@@ -824,10 +829,13 @@
     <script src="audio.js"></script>
     <script src="ai.js"></script>
     <script src="world-land.js"></script>
-    <script src="explore.js"></script>
+    <script src="venue-doors.js"></script>
+  <script src="explore.js"></script>
     <script src="credits-roll.js"></script>
     <script src="career.js"></script>
-    <script src="club.js"></script>
+    <link rel="stylesheet" href="profile-social.css">
+  <script src="profile-social.js"></script>
+  <script src="club.js"></script>
     <script src="captures.js"></script>
     <script src="presentation.js"></script>
     <script src="script.js"></script>

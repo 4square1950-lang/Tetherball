@@ -284,6 +284,8 @@ function tbInitProfileExtras() {
   $("#clansBtn").addEventListener("click", () => showScreen("clans"));
   $("#profileClanLink").addEventListener("click", () => showScreen("clans"));
   $("#profileClose").addEventListener("click", () => showScreen("menu"));
+  const contacts=SportProfileSocial.create("tetherball",TB_ROSTER.map(player=>player.name),tbCareer.name||"Player",{inboxOnly:true});
+  $("#profileSearch").parentElement.after(contacts);
   $("#profileSearch").addEventListener("input", tbRenderDirectory);
   for (const button of document.querySelectorAll("[data-connection]")) {
     button.addEventListener("click", () => {
